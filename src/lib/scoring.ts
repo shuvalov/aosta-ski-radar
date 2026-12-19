@@ -38,6 +38,48 @@ interface CandidateInsight extends ScoreInsight {
   priority: number;
 }
 
+export interface ScoringOptions {
+  /** True when scoring a future date (e.g. tomorrow or 25.12-03.01) so today's live lift status does not skew the forecast */
+  isFutureDate?: boolean;
+  /** Current hour in Europe/Rome (0..23) to detect nighttime/after-hours lift closures */
+  currentRomeHour?: number;
+}
+
+/**
+ * Parse HH:MM from Skilife timestamp ("DD-MM-YYYY HH:MM") and detect after-hours closures (>= 16:30).
+ */
+export function isAfterHoursSkilifeStatus(
+  liveStatus: ResortLiveStatus | undefined,
+  currentRomeHour?: number
+): boolean {
+  if (!liveStatus) return false;
+  const slopeRatio =
+    liveStatus.slopesTotal > 0 ? liveStatus.slopesOpen / liveStatus.slopesTotal : 1;
+  const liftRatio =
+    liveStatus.liftsTotal > 0 ? liveStatus.liftsOpen / liveStatus.liftsTotal : slopeRatio;
+  const openRatio = slopeRatio * 0.7 + liftRatio * 0.3;
+
+  // Only treat as after-hours shutdown when almost everything is closed
+  if (openRatio >= 0.25) return false;
+
+  if (liveStatus.lastUpdate) {
+    const timeMatch = liveStatus.lastUpdate.match(/(\d{2}):(\d{2})/);
+    if (timeMatch) {
+      const hh = Number.parseInt(timeMatch[1], 10);
+      const mm = Number.parseInt(timeMatch[2], 10);
+      if (hh > 16 || (hh === 16 && mm >= 30) || hh < 8) {
+        return true;
+      }
+    }
+  }
+
+  if (typeof currentRomeHour === 'number' && (currentRomeHour >= 17 || currentRomeHour < 8)) {
+    return true;
+  }
+
+  return false;
+}
+
 /**
  * Core deterministic comfort score (0-100) for beginner / early-intermediate skiers
  * (blue slopes & easy red slopes) over a set of hourly points.
@@ -50,7 +92,8 @@ export function computeComfortScoreFromHours(
     prevDayMaxBlue: number | null;
     freshSnow72hCm: number;
   },
-  liveStatus?: ResortLiveStatus
+  liveStatus?: ResortLiveStatus,
+  options: ScoringOptions = {}
 ): ResortScoreResult {
   if (points.length === 0) {
     return {
@@ -225,11 +268,13 @@ export function computeComfortScoreFromHours(
   const staticBlueRatio = clamp((resort.blueRedRating - 1) / 4, 0, 1); // 1..5 -> 0..1
   const hasLiveStatus =
     liveStatus !== undefined && (liveStatus.slopesTotal > 0 || liveStatus.liftsTotal > 0);
+  const afterHoursClosure = isAfterHoursSkilifeStatus(liveStatus, options.currentRomeHour);
+  const shouldUseLiveOpenness = hasLiveStatus && !options.isFutureDate && !afterHoursClosure;
 
   let opennessPts: number;
   let finalScore: number;
 
-  if (hasLiveStatus && liveStatus) {
+  if (shouldUseLiveOpenness && liveStatus) {
     const slopeRatio =
       liveStatus.slopesTotal > 0 ? clamp(liveStatus.slopesOpen / liveStatus.slopesTotal, 0, 1) : 0;
     const liftRatio =
@@ -250,14 +295,16 @@ export function computeComfortScoreFromHours(
 
     finalScore = visPts + windPts + snowPts + opennessPts;
   } else {
-    // Live status unavailable: keep static blue-friendliness (10 pts) and redistribute
-    // the remaining 10 pts proportionally across weather (80 -> 90 pts)
+    // Live status unavailable, future date, or after-hours nighttime closure:
+    // keep static blue-friendliness (10 pts) and redistribute remaining 10 pts across weather (80 -> 90 pts)
     const weatherSum = visPts + windPts + snowPts; // 0..80
     const scaledWeather = weatherSum * (90 / 80);
     opennessPts = staticBlueRatio * 10;
     finalScore = scaledWeather + opennessPts;
 
-    if (resort.blueRedRating >= 4.5) {
+    if (!options.isFutureDate && afterHoursClosure) {
+      insights.push({ text: 'Подъёмники закрыты на ночь', tone: 'neutral', priority: 74 });
+    } else if (resort.blueRedRating >= 4.5) {
       insights.push({ text: 'Отличные синие трассы', tone: 'positive', priority: 30 });
     }
   }
@@ -312,7 +359,8 @@ export function computeComfortScoreFromHours(
 export function scoreResortDay(
   resort: ResortConfig,
   dayForecast: ResortDailyForecast,
-  liveStatus?: ResortLiveStatus
+  liveStatus?: ResortLiveStatus,
+  options: ScoringOptions = {}
 ): ResortScoreResult {
   const windowHours = dayForecast.hourly.filter((h) => h.hour >= 9 && h.hour <= 16);
   const points = windowHours.length > 0 ? windowHours : dayForecast.hourly;
@@ -324,7 +372,8 @@ export function scoreResortDay(
       prevDayMaxBlue: dayForecast.prevDayMaxBlue,
       freshSnow72hCm: dayForecast.freshSnow72hCm,
     },
-    liveStatus
+    liveStatus,
+    options
   );
 }
 
@@ -359,7 +408,8 @@ export function scoreResortNow(
         prevDayMaxBlue: dayForecast.prevDayMaxBlue,
         freshSnow72hCm: dayForecast.freshSnow72hCm,
       },
-      liveStatus
+      liveStatus,
+      { isFutureDate: false, currentRomeHour }
     ),
     activeHour: nearest?.hour ?? clampedHour,
   };

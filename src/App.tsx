@@ -177,7 +177,10 @@ export function App() {
         };
       }
 
-      const result = scoreResortDay(resort, dayForecast, liveStatus);
+      const result = scoreResortDay(resort, dayForecast, liveStatus, {
+        isFutureDate: resolvedDateIso > todayIso,
+        currentRomeHour,
+      });
       return {
         resort,
         dayForecast,

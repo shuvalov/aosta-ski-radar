@@ -267,9 +267,13 @@ export function SkiPassPlanner({
               );
             }
 
-            const pilaScore = scoreResortDay(RESORTS[0], pilaDay, status?.resorts.pila);
+            const pilaScore = scoreResortDay(RESORTS[0], pilaDay, status?.resorts.pila, {
+              isFutureDate: true,
+            });
             const cervScore = cervDay
-              ? scoreResortDay(RESORTS[1], cervDay, status?.resorts.cervinia)
+              ? scoreResortDay(RESORTS[1], cervDay, status?.resorts.cervinia, {
+                  isFutureDate: true,
+                })
               : null;
             const macroBadge = getMacroBadge(
               pilaScore.summary.tempBlueAvg,

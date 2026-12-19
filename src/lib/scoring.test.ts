@@ -162,4 +162,42 @@ describe('scoring engine (Индекс комфорта — синие/лёгк�
     expect(morningNow.result.score).toBeGreaterThan(afternoonNow.result.score + 30);
     expect(afternoonNow.result.windHoldRisk).toBe(true);
   });
+
+  it('does not penalize after-hours Skilife closures (e.g. Cervinia 16:47) and labels nighttime closure', () => {
+    const eveningCervinia = scoreResortDay(
+      RESORT_BY_ID.cervinia,
+      makeDay(),
+      {
+        liftsOpen: 1,
+        liftsTotal: 23,
+        slopesOpen: 1,
+        slopesTotal: 73,
+        lastUpdate: '19-12-2026 16:48',
+      },
+      { isFutureDate: false, currentRomeHour: 21 }
+    );
+
+    expect(eveningCervinia.score).toBeGreaterThanOrEqual(90);
+    expect(eveningCervinia.insights.some((i) => i.text === 'Открыто мало трасс')).toBe(false);
+    expect(eveningCervinia.insights.some((i) => i.text === 'Подъёмники закрыты на ночь')).toBe(true);
+  });
+
+  it('ignores current live lift closure when scoring future dates (Tomorrow / 25.12-03.01)', () => {
+    const tomorrowCervinia = scoreResortDay(
+      RESORT_BY_ID.cervinia,
+      makeDay(),
+      {
+        liftsOpen: 1,
+        liftsTotal: 23,
+        slopesOpen: 1,
+        slopesTotal: 73,
+        lastUpdate: '19-12-2026 16:48',
+      },
+      { isFutureDate: true, currentRomeHour: 21 }
+    );
+
+    expect(tomorrowCervinia.score).toBeGreaterThanOrEqual(90);
+    expect(tomorrowCervinia.insights.some((i) => i.text === 'Открыто мало трасс')).toBe(false);
+    expect(tomorrowCervinia.insights.some((i) => i.text === 'Подъёмники закрыты на ночь')).toBe(false);
+  });
 });
