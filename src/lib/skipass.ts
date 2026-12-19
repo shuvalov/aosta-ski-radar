@@ -1,12 +1,14 @@
-import { TRIP_DATES } from '../data/resorts';
+import { RESORTS, RESORT_BY_ID, TRIP_DATES } from '../data/resorts';
 import type {
   ForecastApiResponse,
   ResortId,
   StatusApiResponse,
 } from '../types/ski';
+import { scoreResortDay } from './scoring';
 
 /**
- * 2026/27 Aosta Valley adult multi-day skipass rates (EUR)
+ * Official 2026/27 Aosta Valley Regional consecutive multi-day adult rates (EUR)
+ * Verified from https://www.skilife.ski/en/skipass/rates/multi-day-consecutive-days/
  */
 export const REGIONAL_MULTIDAY_PRICES: Record<number, number> = {
   3: 221,
@@ -20,23 +22,28 @@ export const REGIONAL_MULTIDAY_PRICES: Record<number, number> = {
 };
 
 /**
- * 2026/27 Pila multi-day adult rates (EUR) + bonus days at other Aosta Valley resorts
+ * Official 2026/27 Pila consecutive multi-day adult rates (EUR) + bonus days at other Aosta Valley resorts
+ * Verified from https://pila.it/en/skipass-pila/multiday-consecutive-skipass/
  */
 export const PILA_MULTIDAY_DEFAULT_PRICES: Record<number, { price: number; bonusOtherDays: number }> = {
   3: { price: 170, bonusOtherDays: 1 },
   4: { price: 222, bonusOtherDays: 1 },
   5: { price: 269, bonusOtherDays: 1 },
   6: { price: 312, bonusOtherDays: 2 },
-  7: { price: 358, bonusOtherDays: 2 },
-  8: { price: 404, bonusOtherDays: 2 },
-  9: { price: 448, bonusOtherDays: 2 },
-  10: { price: 490, bonusOtherDays: 2 },
+  7: { price: 356, bonusOtherDays: 2 },
+  8: { price: 390, bonusOtherDays: 2 },
+  9: { price: 420, bonusOtherDays: 2 },
+  10: { price: 451, bonusOtherDays: 2 },
 };
 
+/** Official 2026/27 Magic Skipass rate (6 days across 11 small resorts, max 3d/resort) */
 export const MAGIC_SKIPASS_PRICE_6D = 100;
-export const SINGLE_DAY_CERVINIA_EUR = 65;
+
+/** Verified 2026/27 Christmas/New Year peak single-day adult rates (EUR) */
+export const SINGLE_DAY_CERVINIA_EUR = 78; // Dynamic €64–€88, Christmas peak ~€78
+export const SINGLE_DAY_COURMAYEUR_EUR = 75; // Official 2026/27 ticket office rate €75
 export const SINGLE_DAY_PILA_EUR = 62;
-export const SINGLE_DAY_TORGNON_EUR = 44;
+export const SINGLE_DAY_TORGNON_EUR = 40; // Official 2026/27 max €39.50
 
 export interface SkiPassOption {
   id: 'regional' | 'pila' | 'combo' | 'magic';
@@ -51,10 +58,16 @@ export interface SkiPassOption {
 }
 
 export interface TripMacroSummary {
+  forecastedDaysCount: number;
   windyDaysCount: number;
   warmDaysCount: number;
   snowyDaysCount: number;
   sunnyDaysCount: number;
+  badWeatherDaysCount: number;
+  pilaAvgScore: number | null;
+  bestOtherAvgScore: number | null;
+  daysOtherBeatsPilaCount: number;
+  topOtherResortId: ResortId | null;
   magicResortsOpenSlopes: number;
   magicResortsTotalSlopes: number;
   hasLiveStatus: boolean;
@@ -90,30 +103,81 @@ export function analyzeTripMacroWeather(
   forecast: ForecastApiResponse | null,
   status: StatusApiResponse | null
 ): TripMacroSummary {
+  let forecastedDaysCount = 0;
   let windyDaysCount = 0;
   let warmDaysCount = 0;
   let snowyDaysCount = 0;
   let sunnyDaysCount = 0;
+  let badWeatherDaysCount = 0;
+  let daysOtherBeatsPilaCount = 0;
+
+  let pilaScoreSum = 0;
+  let bestOtherScoreSum = 0;
+  const otherWinCounts = new Map<ResortId, number>();
+
+  const otherBigResorts = RESORTS.filter(
+    (r) => r.id !== 'pila' && !r.passGroups.includes('magic_skipass')
+  );
 
   if (forecast) {
-    for (const date of TRIP_DATES) {
-      const cerviniaDay = forecast.resorts.cervinia?.days[date];
+    const tripDatesAvailable = TRIP_DATES.filter((d) => Boolean(forecast.resorts.pila?.days[d]));
+    const targetDates =
+      tripDatesAvailable.length > 0 ? tripDatesAvailable : forecast.availableDates.slice(0, 10);
+
+    for (const date of targetDates) {
       const pilaDay = forecast.resorts.pila?.days[date];
-      const sampleDay = cerviniaDay ?? pilaDay;
-      if (!sampleDay || sampleDay.hourly.length === 0) continue;
+      if (!pilaDay || pilaDay.hourly.length === 0) continue;
 
-      const maxTopGust = Math.max(...sampleDay.hourly.map((h) => h.windGustsTop));
-      const avgTemp =
-        sampleDay.hourly.reduce((s, h) => s + h.tempBlue, 0) / sampleDay.hourly.length;
-      const totalSnow = sampleDay.hourly.reduce((s, h) => s + h.snowfallBlue, 0);
-      const avgSun =
-        sampleDay.hourly.reduce((s, h) => s + h.sunshineDuration / 3600, 0) /
-        sampleDay.hourly.length;
+      forecastedDaysCount++;
 
-      if (maxTopGust > 55) windyDaysCount++;
-      if (avgTemp > 1.5) warmDaysCount++;
-      if (totalSnow >= 3) snowyDaysCount++;
-      if (avgSun >= 0.6 && maxTopGust <= 45) sunnyDaysCount++;
+      const pilaScored = scoreResortDay(RESORT_BY_ID.pila, pilaDay, status?.resorts.pila, {
+        isFutureDate: true,
+      });
+      pilaScoreSum += pilaScored.score;
+
+      let bestOtherScore = -1;
+      let bestOtherId: ResortId | null = null;
+      let highWindExposed = false;
+
+      for (const r of otherBigResorts) {
+        const d = forecast.resorts[r.id]?.days[date];
+        if (!d || d.hourly.length === 0) continue;
+        const sc = scoreResortDay(r, d, status?.resorts[r.id], { isFutureDate: true });
+        if (sc.score > bestOtherScore) {
+          bestOtherScore = sc.score;
+          bestOtherId = r.id;
+        }
+        if ((r.id === 'cervinia' || r.id === 'lathuile') && sc.windHoldRisk) {
+          highWindExposed = true;
+        }
+      }
+
+      if (bestOtherScore >= 0) {
+        bestOtherScoreSum += bestOtherScore;
+        // Another big resort clearly beats Pila by >= 8 points
+        if (bestOtherScore >= pilaScored.score + 8 && bestOtherId) {
+          daysOtherBeatsPilaCount++;
+          otherWinCounts.set(bestOtherId, (otherWinCounts.get(bestOtherId) ?? 0) + 1);
+        }
+      }
+
+      const bestDayScore = Math.max(pilaScored.score, bestOtherScore);
+      if (bestDayScore < 55) badWeatherDaysCount++;
+      if (highWindExposed) windyDaysCount++;
+      if (pilaScored.summary.tempBlueAvg > 1.5 || pilaScored.summary.rainTotalMm > 0.2) {
+        warmDaysCount++;
+      }
+      if (pilaScored.summary.snowfallTotalCm >= 3) snowyDaysCount++;
+      if (pilaScored.summary.sunshineHours >= 4 && !highWindExposed) sunnyDaysCount++;
+    }
+  }
+
+  let topOtherResortId: ResortId | null = null;
+  let maxWins = 0;
+  for (const [id, wins] of otherWinCounts.entries()) {
+    if (wins > maxWins) {
+      maxWins = wins;
+      topOtherResortId = id;
     }
   }
 
@@ -134,10 +198,18 @@ export function analyzeTripMacroWeather(
   }
 
   return {
+    forecastedDaysCount,
     windyDaysCount,
     warmDaysCount,
     snowyDaysCount,
     sunnyDaysCount,
+    badWeatherDaysCount,
+    pilaAvgScore:
+      forecastedDaysCount > 0 ? Math.round(pilaScoreSum / forecastedDaysCount) : null,
+    bestOtherAvgScore:
+      forecastedDaysCount > 0 ? Math.round(bestOtherScoreSum / forecastedDaysCount) : null,
+    daysOtherBeatsPilaCount,
+    topOtherResortId,
     magicResortsOpenSlopes,
     magicResortsTotalSlopes,
     hasLiveStatus,
@@ -158,7 +230,7 @@ export function compareSkiPasses(params: {
   const regionalPerPerson = getRegionalPrice(days);
   const pilaInfo = getPilaPrice(days, params.pilaPriceOverrides);
 
-  // Combo: (days - 1) Pila pass + 1 single day in Cervinia (or if 6+ days, (days - 2) Pila + Cervinia + Torgnon)
+  // Combo: (days - extraDays) Pila pass + single-day Cervinia (€78 peak) + Torgnon (€40 peak)
   const extraDays = days >= 6 ? 2 : 1;
   const pilaBaseDays = Math.max(3, days - extraDays);
   const pilaBasePrice = getPilaPrice(pilaBaseDays, params.pilaPriceOverrides).price;
@@ -167,23 +239,23 @@ export function compareSkiPasses(params: {
       ? pilaBasePrice + SINGLE_DAY_CERVINIA_EUR + SINGLE_DAY_TORGNON_EUR
       : pilaBasePrice + SINGLE_DAY_CERVINIA_EUR;
 
-  // Magic Skipass: €100 per 6 days (if > 6 days, add single days at Torgnon/Pila)
+  // Magic Skipass: €100 per 6 days (if > 6 days, add single days at Torgnon €40)
   const magicExtraDays = Math.max(0, days - 6);
   const magicPerPerson = MAGIC_SKIPASS_PRICE_6D + magicExtraDays * SINGLE_DAY_TORGNON_EUR;
 
   const regionalOption: SkiPassOption = {
     id: 'regional',
     titleRu: `Региональный Aosta Valley (${days} дн.)`,
-    subtitleRu: 'Все 8 курортов без ограничений — свобода ехать за солнцем',
+    subtitleRu: 'Все 8 курортов подряд без ограничений — свобода ехать за солнцем',
     pricePerPerson: regionalPerPerson,
     totalPrice: regionalPerPerson * skiers,
     pricePerDay: Math.round(regionalPerPerson / days),
     prosRu: [
-      'Любой курорт долины каждый день по погоде и ветру',
+      'Любой курорт долины каждый день по погоде и ветру (офиц. тариф 2026/27)',
       'Включает Пилу, Червинию, Курмайор, Ла-Тюиль, Монтерозу и Торньон',
     ],
     caveatsRu: [
-      `На €${regionalPerPerson - pilaInfo.price} дороже с человека, чем пасс Пилы`,
+      `На €${regionalPerPerson - pilaInfo.price}/чел. дороже, чем пасс Пилы (действует подряд)`,
     ],
   };
 
@@ -199,7 +271,7 @@ export function compareSkiPasses(params: {
       `Уже включено ${pilaInfo.bonusOtherDays} выездн. дн. в Червинию, Курмайор или Ла-Тюиль`,
     ],
     caveatsRu: [
-      'Если захочется кататься вне Пилы больше бонусных дней — придётся докупать разовые',
+      'Дни идут подряд; выезды сверх бонусных дней оплачиваются отдельно (€40–€78/день)',
     ],
   };
 
@@ -207,20 +279,20 @@ export function compareSkiPasses(params: {
     id: 'combo',
     titleRu:
       extraDays === 2
-        ? `Комбо: Пила ${pilaBaseDays} дн. + Червиния + Торньон`
-        : `Комбо: Пила ${pilaBaseDays} дн. + 1 дн. Червиния`,
-    subtitleRu: 'Гибкий вариант, если не все дни подряд',
+        ? `Комбо: Пила ${pilaBaseDays} дн. + Червиния (€${SINGLE_DAY_CERVINIA_EUR}) + Торньон (€${SINGLE_DAY_TORGNON_EUR})`
+        : `Комбо: Пила ${pilaBaseDays} дн. + 1 дн. Червиния (€${SINGLE_DAY_CERVINIA_EUR})`,
+    subtitleRu: 'Гибкий вариант, если хотите делать дни отдыха в непогоду',
     pricePerPerson: comboPerPerson,
     totalPrice: comboPerPerson * skiers,
     pricePerDay: Math.round(comboPerPerson / days),
     prosRu: [
-      'Позволяет сделать перерыв между днями катания без сгорания дней',
-      'Удобно подстроить выезд в Червинию под идеальный штиль',
+      'Не сгорают дни, если пропустить шторм или плоский свет внутри окна 25.12–03.01',
+      'Можно поехать в Червинию именно в лучший солнечный безветренный день',
     ],
     caveatsRu: [
       comboPerPerson > pilaInfo.price
-        ? `На €${comboPerPerson - pilaInfo.price}/чел. дороже цельного пасса Пилы`
-        : 'Требует отдельной покупки разовых билетов',
+        ? `На €${comboPerPerson - pilaInfo.price}/чел. дороже цельного пасса Пилы (пиковые разовые билеты)`
+        : 'Требует отдельной покупки разовых билетов онлайн/в кассе',
     ],
   };
 
@@ -236,37 +308,57 @@ export function compareSkiPasses(params: {
     totalPrice: magicPerPerson * skiers,
     pricePerDay: Math.round(magicPerPerson / days),
     prosRu: [
-      'Минимальный бюджет (~€17/день) и минимум очередей в праздники',
+      'Минимальный бюджет (~€17/день, офиц. тариф 2026/27) и меньше очередей',
       magicOpenText,
     ],
     caveatsRu: [
       'НЕ включает Пилу, Червинию, Курмайор, Ла-Тюиль, Монтерозу и Торньон',
-      'Ограничение: максимум 3 дня на один курорт',
+      'Ограничение: максимум 3 дня на один курорт (можно не подряд)',
     ],
   };
 
-  // Data-driven recommendation logic
+  // Weather + cost driven recommendation logic
   const savingsGroup = (regionalPerPerson - pilaInfo.price) * skiers;
+  const topOtherName = macro.topOtherResortId
+    ? RESORT_BY_ID[macro.topOtherResortId].shortNameRu
+    : 'Червиния / Курмайор';
+
   let bestOptionId: SkiPassOption['id'] = 'pila';
   let recommendationTitleRu = '';
   let recommendationBodyRu = '';
 
-  if (macro.windyDaysCount >= 3) {
-    bestOptionId = 'pila';
-    recommendationTitleRu = `Оптимально: Pila Multi-day (${days} дн.)`;
-    recommendationBodyRu = `В прогнозе на 25.12–03.01 много ветреных дней (${macro.windyDaysCount} дн. с порывами >55 км/ч на верхах). В такую погоду Червиния и Ла-Тюиль часто ограничивают подъёмники, а лесная Пила работает стабильнее всего. Пасс Пилы сэкономит €${savingsGroup} на ${skiers} чел. и всё равно даст ${pilaInfo.bonusOtherDays} выездн. дн. на ясный штиль.`;
-  } else if (macro.warmDaysCount >= 4) {
+  if (macro.forecastedDaysCount > 0 && macro.warmDaysCount >= 3) {
     bestOptionId = 'regional';
-    recommendationTitleRu = `Оптимально: Региональный Aosta Valley (${days} дн.)`;
-    recommendationBodyRu = `По тренду ECMWF ожидается тёплая погода (${macro.warmDaysCount} тёплых дн.), поэтому для хорошего снега придётся чаще уезжать выше — в Червинию (2400–3480 м) и Ла-Тюиль. Региональный пасс окупит свободу выбора высоты без доплат.`;
-  } else if (days <= 4 && comboPerPerson < regionalPerPerson && comboPerPerson <= pilaInfo.price + 20) {
+    recommendationTitleRu = `По прогнозу лучше: Региональный Aosta Valley (${days} дн.)`;
+    recommendationBodyRu = `В прогнозе на 25.12–03.01 ожидается потепление (${macro.warmDaysCount} из ${macro.forecastedDaysCount} дн. с температурой выше +1.5°C или риском мокрого снега на уровне Пилы 2100 м). Чтобы сохранить хороший снег на синих трассах, выгоднее чаще ездить выше — в Червинию (2400–3480 м) и Ла-Тюиль без доплат за разовые билеты (€${SINGLE_DAY_CERVINIA_EUR}/день).`;
+  } else if (
+    macro.forecastedDaysCount > 0 &&
+    macro.daysOtherBeatsPilaCount > pilaInfo.bonusOtherDays
+  ) {
+    bestOptionId = 'regional';
+    recommendationTitleRu = `По прогнозу лучше: Региональный Aosta Valley (${days} дн.)`;
+    recommendationBodyRu = `По текущему прогнозу на ${macro.forecastedDaysCount} дн. другие курорты (чаще всего ${topOtherName}) заметно обходят Пилу в ${macro.daysOtherBeatsPilaCount} дн. — это больше, чем ${pilaInfo.bonusOtherDays} бонусных дня в пассе Пилы. Доплата за Региональный (€${regionalPerPerson - pilaInfo.price}/чел.) дешевле покупки лишних разовых билетов (€${SINGLE_DAY_CERVINIA_EUR}–€${SINGLE_DAY_COURMAYEUR_EUR}/день).`;
+  } else if (
+    macro.forecastedDaysCount > 0 &&
+    macro.badWeatherDaysCount >= 2 &&
+    days <= 6 &&
+    comboPerPerson <= regionalPerPerson
+  ) {
+    bestOptionId = 'combo';
+    recommendationTitleRu = `По прогнозу гибче: Комбо (Пила ${pilaBaseDays} дн. + разовые)`;
+    recommendationBodyRu = `В окне 25.12–03.01 прогноз показывает ${macro.badWeatherDaysCount} дн. со сложными условиями (туман/плоский свет или ветер, индекс <55). Цельные ски-пассы действуют подряд, поэтому Комбо позволит переждать непогоду без потери оплаченных дней и при этом съездить в Червинию в лучший ясный день.`;
+  } else if (macro.forecastedDaysCount > 0 && macro.windyDaysCount >= 2) {
     bestOptionId = 'pila';
-    recommendationTitleRu = `Оптимально: Pila Multi-day (${days} дн.)`;
-    recommendationBodyRu = `Из Bagnères до гондолы Пилы всего ~12 минут, а в пасс на ${days} дн. уже включён бонусный день в другом курорте. Экономия против Регионального — €${savingsGroup} на ${skiers} чел.`;
+    recommendationTitleRu = `По прогнозу оптимально: Pila Multi-day (${days} дн.)`;
+    recommendationBodyRu = `В прогнозе на 25.12–03.01 есть ${macro.windyDaysCount} ветреных дн. (порывы >55 км/ч на верхах Червинии и Ла-Тюиля). Лесная Пила (ср. балл ${macro.pilaAvgScore ?? '—'}) стабильнее защищена от ветра, а ${pilaInfo.bonusOtherDays} бонусных дня в пассе хватит на выезды в ясный штиль. Экономия против Регионального — €${savingsGroup} на ${skiers} чел.`;
   } else {
     bestOptionId = 'pila';
-    recommendationTitleRu = `Оптимально по цене и комфорту: Pila Multi-day (${days} дн.)`;
-    recommendationBodyRu = `Для синих и лёгких красных трасс из Bagnères Пила — самый удобный базовый курорт (12 мин до гондолы), а ${pilaInfo.bonusOtherDays} бонусных дня позволят съездить в Червинию и Курмайор в самые солнечные дни. Экономия относительно Регионального — €${savingsGroup} на ${skiers} чел. Региональный стоит брать, только если планируете кататься на 4+ разных курортах.`;
+    recommendationTitleRu = `Оптимально по цене и погоде: Pila Multi-day (${days} дн.)`;
+    const forecastSummary =
+      macro.forecastedDaysCount > 0
+        ? `По прогнозу на ${macro.forecastedDaysCount} дн. Пила держит ровный средний индекс ${macro.pilaAvgScore}/100, а другие курорты заметно лучше лишь в ${macro.daysOtherBeatsPilaCount} дн. — это полностью покрывают ${pilaInfo.bonusOtherDays} бонусных дня в пассе Пилы.`
+        : `Из Bagnères до гондолы Пилы ~12 минут, а ${pilaInfo.bonusOtherDays} бонусных дня позволят съездить в Червинию и Курмайор в самые солнечные дни.`;
+    recommendationBodyRu = `${forecastSummary} Экономия относительно Регионального — €${savingsGroup} на ${skiers} чел.`;
   }
 
   const options = [regionalOption, pilaOption, comboOption, magicOption].map((opt) => ({

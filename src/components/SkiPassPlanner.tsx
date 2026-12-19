@@ -158,17 +158,37 @@ export function SkiPassPlanner({
         )}
       </section>
 
-      {/* Data-driven Russian recommendation */}
+      {/* Data-driven Russian recommendation (weather + cost) */}
       <section className="rounded-2xl border border-sky-300 bg-sky-50 p-4 dark:border-sky-800 dark:bg-sky-950/40">
         <div className="flex items-start gap-2.5">
           <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-sky-700 dark:text-sky-400" />
-          <div>
+          <div className="min-w-0 flex-1">
             <h3 className="text-sm font-extrabold text-sky-950 dark:text-sky-100">
               {comparison.recommendationTitleRu}
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-sky-900 dark:text-sky-200">
               {comparison.recommendationBodyRu}
             </p>
+
+            {comparison.macro.forecastedDaysCount > 0 && (
+              <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px] font-bold">
+                <span className="rounded-lg bg-white/90 px-2 py-1 text-slate-800 dark:bg-slate-900/80 dark:text-slate-200">
+                  Пила ср.: {comparison.macro.pilaAvgScore}/100
+                </span>
+                <span className="rounded-lg bg-white/90 px-2 py-1 text-slate-800 dark:bg-slate-900/80 dark:text-slate-200">
+                  Лучше вне Пилы: {comparison.macro.daysOtherBeatsPilaCount} из{' '}
+                  {comparison.macro.forecastedDaysCount} дн.
+                </span>
+                <span className="rounded-lg bg-white/90 px-2 py-1 text-slate-800 dark:bg-slate-900/80 dark:text-slate-200">
+                  Ветер &gt;55 км/ч: {comparison.macro.windyDaysCount} дн.
+                </span>
+                {comparison.macro.warmDaysCount > 0 && (
+                  <span className="rounded-lg bg-amber-100 px-2 py-1 text-amber-900 dark:bg-amber-950/80 dark:text-amber-200">
+                    Тепло/дождь: {comparison.macro.warmDaysCount} дн.
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </section>
