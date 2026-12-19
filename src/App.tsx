@@ -200,7 +200,7 @@ export function App() {
     });
 
     return items;
-  }, [forecast, status, resolvedDateIso, isNowMode, currentRomeHour, settings, sortMode]);
+  }, [forecast, status, resolvedDateIso, todayIso, isNowMode, currentRomeHour, settings, sortMode]);
 
   const isTrendDate = useMemo(() => {
     const first = rankedResorts[0];
