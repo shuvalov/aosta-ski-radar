@@ -39,11 +39,17 @@ export const PILA_MULTIDAY_DEFAULT_PRICES: Record<number, { price: number; bonus
 /** Official 2026/27 Magic Skipass rate (6 days across 11 small resorts, max 3d/resort) */
 export const MAGIC_SKIPASS_PRICE_6D = 100;
 
-/** Verified 2026/27 Christmas/New Year peak single-day adult rates (EUR) */
-export const SINGLE_DAY_CERVINIA_EUR = 78; // Dynamic €64–€88, Christmas peak ~€78
-export const SINGLE_DAY_COURMAYEUR_EUR = 75; // Official 2026/27 ticket office rate €75
-export const SINGLE_DAY_PILA_EUR = 62;
-export const SINGLE_DAY_TORGNON_EUR = 40; // Official 2026/27 max €39.50
+/**
+ * Exact official 2026/27 High Season (Christmas/New Year holidays) single-day adult rates (EUR):
+ * - Breuil-Cervinia / Valtournenche (Italian side, Cervino S.p.A., flat all-season rate): €64.00
+ * - Courmayeur (Courmayeur Mont Blanc Funivie fixed ticket-office rate): €75.00
+ * - Pila (pila.it/en/skipass-pila/daily-skipass/): €60.00
+ * - Torgnon (skilife.ski/en/torgnon/prices/, high-season max): €39.50
+ */
+export const SINGLE_DAY_CERVINIA_EUR = 64;
+export const SINGLE_DAY_COURMAYEUR_EUR = 75;
+export const SINGLE_DAY_PILA_EUR = 60;
+export const SINGLE_DAY_TORGNON_EUR = 39.5;
 
 export interface SkiPassOption {
   id: 'regional' | 'pila' | 'combo' | 'magic';
@@ -230,32 +236,35 @@ export function compareSkiPasses(params: {
   const regionalPerPerson = getRegionalPrice(days);
   const pilaInfo = getPilaPrice(days, params.pilaPriceOverrides);
 
-  // Combo: (days - extraDays) Pila pass + single-day Cervinia (€78 peak) + Torgnon (€40 peak)
+  const roundEur = (v: number) => Math.round(v * 100) / 100;
+
+  // Combo: (days - extraDays) Pila pass + single-day Cervinia (€64 Italian) + Torgnon (€39.50 high season)
   const extraDays = days >= 6 ? 2 : 1;
   const pilaBaseDays = Math.max(3, days - extraDays);
   const pilaBasePrice = getPilaPrice(pilaBaseDays, params.pilaPriceOverrides).price;
-  const comboPerPerson =
+  const comboPerPerson = roundEur(
     extraDays === 2
       ? pilaBasePrice + SINGLE_DAY_CERVINIA_EUR + SINGLE_DAY_TORGNON_EUR
-      : pilaBasePrice + SINGLE_DAY_CERVINIA_EUR;
+      : pilaBasePrice + SINGLE_DAY_CERVINIA_EUR
+  );
 
-  // Magic Skipass: €100 per 6 days (if > 6 days, add single days at Torgnon €40)
+  // Magic Skipass: €100 per 6 days (if > 6 days, add single days at Torgnon €39.50 high season)
   const magicExtraDays = Math.max(0, days - 6);
-  const magicPerPerson = MAGIC_SKIPASS_PRICE_6D + magicExtraDays * SINGLE_DAY_TORGNON_EUR;
+  const magicPerPerson = roundEur(MAGIC_SKIPASS_PRICE_6D + magicExtraDays * SINGLE_DAY_TORGNON_EUR);
 
   const regionalOption: SkiPassOption = {
     id: 'regional',
     titleRu: `Региональный Aosta Valley (${days} дн.)`,
     subtitleRu: 'Все 8 курортов подряд без ограничений — свобода ехать за солнцем',
     pricePerPerson: regionalPerPerson,
-    totalPrice: regionalPerPerson * skiers,
+    totalPrice: roundEur(regionalPerPerson * skiers),
     pricePerDay: Math.round(regionalPerPerson / days),
     prosRu: [
-      'Любой курорт долины каждый день по погоде и ветру (офиц. тариф 2026/27)',
+      'Любой курорт долины каждый день по погоде и ветру (офиц. тариф skilife.ski 2026/27)',
       'Включает Пилу, Червинию, Курмайор, Ла-Тюиль, Монтерозу и Торньон',
     ],
     caveatsRu: [
-      `На €${regionalPerPerson - pilaInfo.price}/чел. дороже, чем пасс Пилы (действует подряд)`,
+      `На €${roundEur(regionalPerPerson - pilaInfo.price)}/чел. дороже, чем пасс Пилы (действует подряд)`,
     ],
   };
 
@@ -264,14 +273,14 @@ export function compareSkiPasses(params: {
     titleRu: `Pila Multi-day (${days} дн. + ${pilaInfo.bonusOtherDays} дн. в долине)`,
     subtitleRu: 'База в Пиле (12 мин от Bagnères) + выездные дни на другие курорты',
     pricePerPerson: pilaInfo.price,
-    totalPrice: pilaInfo.price * skiers,
+    totalPrice: roundEur(pilaInfo.price * skiers),
     pricePerDay: Math.round(pilaInfo.price / days),
     prosRu: [
-      `Экономия €${(regionalPerPerson - pilaInfo.price) * skiers} на группу (${skiers} чел.) против Регионального`,
-      `Уже включено ${pilaInfo.bonusOtherDays} выездн. дн. в Червинию, Курмайор или Ла-Тюиль`,
+      `Экономия €${roundEur((regionalPerPerson - pilaInfo.price) * skiers)} на группу (${skiers} чел.) против Регионального`,
+      `Уже включено ${pilaInfo.bonusOtherDays} выездн. дн. в Червинию, Курмайор или Ла-Тюиль (офиц. тариф pila.it)`,
     ],
     caveatsRu: [
-      'Дни идут подряд; выезды сверх бонусных дней оплачиваются отдельно (€40–€78/день)',
+      `Дни идут подряд; доп. выезды сверх бонусных — по офиц. разовому тарифу (€${SINGLE_DAY_TORGNON_EUR}–€${SINGLE_DAY_COURMAYEUR_EUR}/день)`,
     ],
   };
 
@@ -283,15 +292,15 @@ export function compareSkiPasses(params: {
         : `Комбо: Пила ${pilaBaseDays} дн. + 1 дн. Червиния (€${SINGLE_DAY_CERVINIA_EUR})`,
     subtitleRu: 'Гибкий вариант, если хотите делать дни отдыха в непогоду',
     pricePerPerson: comboPerPerson,
-    totalPrice: comboPerPerson * skiers,
+    totalPrice: roundEur(comboPerPerson * skiers),
     pricePerDay: Math.round(comboPerPerson / days),
     prosRu: [
       'Не сгорают дни, если пропустить шторм или плоский свет внутри окна 25.12–03.01',
-      'Можно поехать в Червинию именно в лучший солнечный безветренный день',
+      'Разовый день в Червинии (Италия) стоит €64 весь сезон, Торньон в высокий сезон — €39.50',
     ],
     caveatsRu: [
       comboPerPerson > pilaInfo.price
-        ? `На €${comboPerPerson - pilaInfo.price}/чел. дороже цельного пасса Пилы (пиковые разовые билеты)`
+        ? `На €${roundEur(comboPerPerson - pilaInfo.price)}/чел. дороже цельного пасса Пилы`
         : 'Требует отдельной покупки разовых билетов онлайн/в кассе',
     ],
   };
@@ -305,15 +314,15 @@ export function compareSkiPasses(params: {
     titleRu: `Magic Skipass (€100 / 6 дн.)`,
     subtitleRu: '11 малых курортов (Креваколь, Конь и др., макс. 3 дня на курорт)',
     pricePerPerson: magicPerPerson,
-    totalPrice: magicPerPerson * skiers,
+    totalPrice: roundEur(magicPerPerson * skiers),
     pricePerDay: Math.round(magicPerPerson / days),
     prosRu: [
-      'Минимальный бюджет (~€17/день, офиц. тариф 2026/27) и меньше очередей',
+      'Офиц. тариф 2026/27 (~€17/день), действует в праздники 25.12–03.01 и можно не подряд',
       magicOpenText,
     ],
     caveatsRu: [
       'НЕ включает Пилу, Червинию, Курмайор, Ла-Тюиль, Монтерозу и Торньон',
-      'Ограничение: максимум 3 дня на один курорт (можно не подряд)',
+      'Макс. 3 дня на один курорт; бонус «урок 1+1» не действует в праздники (20.12–10.01)',
     ],
   };
 

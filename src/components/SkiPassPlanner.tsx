@@ -70,7 +70,8 @@ export function SkiPassPlanner({
               Калькулятор ски-пассов 2026/27
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              Поездка 25.12 – 03.01 · взрослых: {settings.skiersCount} чел.
+              Высокий сезон 25.12–03.01 · офиц. тарифы (skilife.ski / pila.it / Cervino S.p.A.) ·{' '}
+              {settings.skiersCount} чел.
             </p>
           </div>
           <Ticket className="h-6 w-6 shrink-0 text-sky-700 dark:text-sky-400" />
