@@ -8,7 +8,7 @@ import { scoreResortDay } from './scoring';
 
 /**
  * Official 2026/27 Aosta Valley Regional consecutive multi-day adult rates (EUR)
- * Verified from https://www.skilife.ski/en/skipass/rates/multi-day-consecutive-days/
+ * Source: https://www.skilife.ski/en/skipass/rates/multi-day-consecutive-days/
  */
 export const REGIONAL_MULTIDAY_PRICES: Record<number, number> = {
   3: 221,
@@ -23,7 +23,7 @@ export const REGIONAL_MULTIDAY_PRICES: Record<number, number> = {
 
 /**
  * Official 2026/27 Pila consecutive multi-day adult rates (EUR) + bonus days at other Aosta Valley resorts
- * Verified from https://pila.it/en/skipass-pila/multiday-consecutive-skipass/
+ * Source: https://pila.it/en/skipass-pila/multiday-consecutive-skipass/
  */
 export const PILA_MULTIDAY_DEFAULT_PRICES: Record<number, { price: number; bonusOtherDays: number }> = {
   3: { price: 170, bonusOtherDays: 1 },
@@ -36,23 +36,145 @@ export const PILA_MULTIDAY_DEFAULT_PRICES: Record<number, { price: number; bonus
   10: { price: 451, bonusOtherDays: 2 },
 };
 
+/**
+ * Official 2026/27 Breuil-Cervinia / Valtournenche (Italian side, includes Torgnon & Chamois)
+ * consecutive multi-day adult rates (EUR) + bonus days at other Aosta Valley resorts
+ * Source: Cervino S.p.A. / https://www.skilife.ski/en/cervinia/prices/
+ */
+export const CERVINIA_ITALIAN_MULTIDAY_PRICES: Record<
+  number,
+  { price: number; bonusOtherDays: number }
+> = {
+  3: { price: 180.5, bonusOtherDays: 1 },
+  4: { price: 235.5, bonusOtherDays: 1 },
+  5: { price: 288, bonusOtherDays: 1 },
+  6: { price: 338, bonusOtherDays: 2 },
+};
+
 /** Official 2026/27 Magic Skipass rate (6 days across 11 small resorts, max 3d/resort) */
 export const MAGIC_SKIPASS_PRICE_6D = 100;
 
 /**
  * Exact official 2026/27 High Season (Christmas/New Year holidays) single-day adult rates (EUR):
- * - Breuil-Cervinia / Valtournenche (Italian side, Cervino S.p.A., flat all-season rate): €64.00
- * - Courmayeur (Courmayeur Mont Blanc Funivie fixed ticket-office rate): €75.00
+ * - Breuil-Cervinia / Valtournenche (Italian side, Cervino S.p.A., flat all-season): €64.00
+ * - Breuil-Cervinia + Zermatt (International): €88.00
+ * - Courmayeur (skilife.ski/en/courmayeur/prices/): €75.00
+ * - La Thuile - La Rosière (skilife.ski/en/la-thuile/prices/, high-season max): €61.00
+ * - Monterosa Ski 3 Valleys (monterosaski.eu dynamic max): €71.00
  * - Pila (pila.it/en/skipass-pila/daily-skipass/): €60.00
  * - Torgnon (skilife.ski/en/torgnon/prices/, high-season max): €39.50
+ * - Crévacol (skilife.ski/en/crevacol/prices/): €38.00
+ * - Cogne (skilife.ski/en/cogne/prices/): €38.00
  */
 export const SINGLE_DAY_CERVINIA_EUR = 64;
+export const SINGLE_DAY_CERVINIA_INTL_EUR = 88;
 export const SINGLE_DAY_COURMAYEUR_EUR = 75;
+export const SINGLE_DAY_LATHUILE_EUR = 61;
+export const SINGLE_DAY_MONTEROSA_MAX_EUR = 71;
 export const SINGLE_DAY_PILA_EUR = 60;
 export const SINGLE_DAY_TORGNON_EUR = 39.5;
+export const SINGLE_DAY_CREVACOL_EUR = 38;
+export const SINGLE_DAY_COGNE_EUR = 38;
+
+export interface OfficialResortRateRow {
+  id: string;
+  nameRu: string;
+  day1: string;
+  halfDay: string;
+  day6: string;
+  noteRu: string;
+  sourceUrl: string;
+}
+
+/**
+ * Complete official 2026/27 High Season adult price catalog for all 8 resorts + regional/international passes.
+ */
+export const OFFICIAL_RESORT_PRICE_CATALOG: OfficialResortRateRow[] = [
+  {
+    id: 'pila',
+    nameRu: 'Пила (Pila)',
+    day1: '€60',
+    halfDay: '€55 (4ч)',
+    day6: '€312',
+    noteRu: '3–5д: +1д в долине; 6–10д: +2д в долине',
+    sourceUrl: 'https://pila.it/en/skipass-pila/multiday-consecutive-skipass/',
+  },
+  {
+    id: 'cervinia',
+    nameRu: 'Червиния / Вальтурнанш (Италия)',
+    day1: '€64',
+    halfDay: '€51',
+    day6: '€338',
+    noteRu: 'Вкл. Торньон + 1–2д в др. курортах долины',
+    sourceUrl: 'https://www.skilife.ski/en/cervinia/prices/',
+  },
+  {
+    id: 'cervinia_zermatt',
+    nameRu: 'Червиния + Церматт (International)',
+    day1: '€88',
+    halfDay: '—',
+    day6: '€464.50',
+    noteRu: 'Швейцария + Италия; Региональный+Церматт 6д: €479',
+    sourceUrl: 'https://www.skilife.ski/en/skipass/rates/international-skipass/',
+  },
+  {
+    id: 'courmayeur',
+    nameRu: 'Курмайор (Courmayeur)',
+    day1: '€75',
+    halfDay: '€70 (4ч)',
+    day6: '€396',
+    noteRu: '1д + SkyWay Monte Bianco: €90',
+    sourceUrl: 'https://www.skilife.ski/en/courmayeur/prices/',
+  },
+  {
+    id: 'lathuile',
+    nameRu: 'Ла-Тюиль / Ла-Розьер (Ит.+Фр.)',
+    day1: '€61',
+    halfDay: '€48',
+    day6: '€322',
+    noteRu: 'Тариф высокого сезона (макс. по skilife.ski)',
+    sourceUrl: 'https://www.skilife.ski/en/la-thuile/prices/',
+  },
+  {
+    id: 'monterosa',
+    nameRu: 'Монтероза (3 долины)',
+    day1: '€40–€71',
+    halfDay: 'динам.',
+    day6: 'динам.',
+    noteRu: 'Динамическая цена онлайн (в праздники до €71/д)',
+    sourceUrl: 'https://monterosaski.eu/en/experiences/acquisto-online-skipass-monterosa-ski-20262027-31806',
+  },
+  {
+    id: 'torgnon',
+    nameRu: 'Торньон (Torgnon)',
+    day1: '€39.50',
+    halfDay: '€33',
+    day6: '€208.50',
+    noteRu: 'Высокий сезон (не входит в Magic Skipass)',
+    sourceUrl: 'https://www.skilife.ski/en/torgnon/prices/',
+  },
+  {
+    id: 'crevacol',
+    nameRu: 'Креваколь (Crévacol)',
+    day1: '€38',
+    halfDay: '€33 (4ч)',
+    day6: '€176',
+    noteRu: 'Входит в Magic Skipass (€100 / 6д)',
+    sourceUrl: 'https://www.skilife.ski/en/crevacol/prices/',
+  },
+  {
+    id: 'cogne',
+    nameRu: 'Конь (Cogne)',
+    day1: '€38',
+    halfDay: '€31',
+    day6: '€192',
+    noteRu: 'Входит в Magic Skipass (€100 / 6д)',
+    sourceUrl: 'https://www.skilife.ski/en/cogne/prices/',
+  },
+];
 
 export interface SkiPassOption {
-  id: 'regional' | 'pila' | 'combo' | 'magic';
+  id: 'regional' | 'pila' | 'cervinia' | 'combo' | 'magic';
   titleRu: string;
   subtitleRu: string;
   pricePerPerson: number;
@@ -71,6 +193,7 @@ export interface TripMacroSummary {
   sunnyDaysCount: number;
   badWeatherDaysCount: number;
   pilaAvgScore: number | null;
+  cerviniaAvgScore: number | null;
   bestOtherAvgScore: number | null;
   daysOtherBeatsPilaCount: number;
   topOtherResortId: ResortId | null;
@@ -105,6 +228,25 @@ export function getPilaPrice(
   };
 }
 
+export function getCerviniaItalianPrice(days: number): {
+  price: number;
+  bonusOtherDays: number;
+  isExactOfficial: boolean;
+} {
+  const clamped = Math.max(3, Math.min(10, Math.round(days)));
+  const exact = CERVINIA_ITALIAN_MULTIDAY_PRICES[clamped];
+  if (exact) {
+    return { ...exact, isExactOfficial: true };
+  }
+  // Beyond 6 days: 6d official (€338) + extra official single days (€64/day)
+  const extra = clamped - 6;
+  return {
+    price: Math.round((338 + extra * SINGLE_DAY_CERVINIA_EUR) * 100) / 100,
+    bonusOtherDays: 2,
+    isExactOfficial: false,
+  };
+}
+
 export function analyzeTripMacroWeather(
   forecast: ForecastApiResponse | null,
   status: StatusApiResponse | null
@@ -118,6 +260,8 @@ export function analyzeTripMacroWeather(
   let daysOtherBeatsPilaCount = 0;
 
   let pilaScoreSum = 0;
+  let cerviniaScoreSum = 0;
+  let cerviniaDaysCount = 0;
   let bestOtherScoreSum = 0;
   const otherWinCounts = new Map<ResortId, number>();
 
@@ -149,6 +293,10 @@ export function analyzeTripMacroWeather(
         const d = forecast.resorts[r.id]?.days[date];
         if (!d || d.hourly.length === 0) continue;
         const sc = scoreResortDay(r, d, status?.resorts[r.id], { isFutureDate: true });
+        if (r.id === 'cervinia') {
+          cerviniaScoreSum += sc.score;
+          cerviniaDaysCount++;
+        }
         if (sc.score > bestOtherScore) {
           bestOtherScore = sc.score;
           bestOtherId = r.id;
@@ -160,7 +308,6 @@ export function analyzeTripMacroWeather(
 
       if (bestOtherScore >= 0) {
         bestOtherScoreSum += bestOtherScore;
-        // Another big resort clearly beats Pila by >= 8 points
         if (bestOtherScore >= pilaScored.score + 8 && bestOtherId) {
           daysOtherBeatsPilaCount++;
           otherWinCounts.set(bestOtherId, (otherWinCounts.get(bestOtherId) ?? 0) + 1);
@@ -212,6 +359,8 @@ export function analyzeTripMacroWeather(
     badWeatherDaysCount,
     pilaAvgScore:
       forecastedDaysCount > 0 ? Math.round(pilaScoreSum / forecastedDaysCount) : null,
+    cerviniaAvgScore:
+      cerviniaDaysCount > 0 ? Math.round(cerviniaScoreSum / cerviniaDaysCount) : null,
     bestOtherAvgScore:
       forecastedDaysCount > 0 ? Math.round(bestOtherScoreSum / forecastedDaysCount) : null,
     daysOtherBeatsPilaCount,
@@ -235,6 +384,7 @@ export function compareSkiPasses(params: {
 
   const regionalPerPerson = getRegionalPrice(days);
   const pilaInfo = getPilaPrice(days, params.pilaPriceOverrides);
+  const cerviniaInfo = getCerviniaItalianPrice(days);
 
   const roundEur = (v: number) => Math.round(v * 100) / 100;
 
@@ -284,6 +434,23 @@ export function compareSkiPasses(params: {
     ],
   };
 
+  const cerviniaOption: SkiPassOption = {
+    id: 'cervinia',
+    titleRu: `Cervinia–Valtournenche (${days} дн. + ${cerviniaInfo.bonusOtherDays} дн. в долине)`,
+    subtitleRu: 'Итальянская сторона Червинии + Торньон + выездные дни в Пилу/Курмайор',
+    pricePerPerson: cerviniaInfo.price,
+    totalPrice: roundEur(cerviniaInfo.price * skiers),
+    pricePerDay: Math.round(cerviniaInfo.price / days),
+    prosRu: [
+      `Дешевле Регионального на €${roundEur((regionalPerPerson - cerviniaInfo.price) * skiers)} (${skiers} чел.), включает Торньон и Шамуа`,
+      `Включено ${cerviniaInfo.bonusOtherDays} дн. в других курортах долины (Пила, Курмайор, Ла-Тюиль)`,
+    ],
+    caveatsRu: [
+      'От Bagnères до Червинии ~52 мин в одну сторону; при ветре >55 км/ч верхние подъёмники закрывают',
+      'Церматт не включён (доплата на месте или International 6д €464.50)',
+    ],
+  };
+
   const comboOption: SkiPassOption = {
     id: 'combo',
     titleRu:
@@ -327,7 +494,7 @@ export function compareSkiPasses(params: {
   };
 
   // Weather + cost driven recommendation logic
-  const savingsGroup = (regionalPerPerson - pilaInfo.price) * skiers;
+  const savingsGroup = roundEur((regionalPerPerson - pilaInfo.price) * skiers);
   const topOtherName = macro.topOtherResortId
     ? RESORT_BY_ID[macro.topOtherResortId].shortNameRu
     : 'Червиния / Курмайор';
@@ -336,17 +503,21 @@ export function compareSkiPasses(params: {
   let recommendationTitleRu = '';
   let recommendationBodyRu = '';
 
-  if (macro.forecastedDaysCount > 0 && macro.warmDaysCount >= 3) {
+  if (macro.forecastedDaysCount > 0 && macro.warmDaysCount >= 3 && macro.windyDaysCount <= 1 && days <= 6) {
+    bestOptionId = 'cervinia';
+    recommendationTitleRu = `По прогнозу лучше: Cervinia–Valtournenche (${days} дн.)`;
+    recommendationBodyRu = `В прогнозе потепление (${macro.warmDaysCount} тёплых дн. на уровне Пилы 2100 м), при этом в Червинии спокойно по ветру (${macro.windyDaysCount} ветреных дн.). Пасс Червинии даст лучший снег на высоте 2400–3480 м, включает Торньон + ${cerviniaInfo.bonusOtherDays} выездн. дн. в Пилу и дешевле Регионального на €${roundEur((regionalPerPerson - cerviniaInfo.price) * skiers)} (${skiers} чел.).`;
+  } else if (macro.forecastedDaysCount > 0 && macro.warmDaysCount >= 3) {
     bestOptionId = 'regional';
     recommendationTitleRu = `По прогнозу лучше: Региональный Aosta Valley (${days} дн.)`;
-    recommendationBodyRu = `В прогнозе на 25.12–03.01 ожидается потепление (${macro.warmDaysCount} из ${macro.forecastedDaysCount} дн. с температурой выше +1.5°C или риском мокрого снега на уровне Пилы 2100 м). Чтобы сохранить хороший снег на синих трассах, выгоднее чаще ездить выше — в Червинию (2400–3480 м) и Ла-Тюиль без доплат за разовые билеты (€${SINGLE_DAY_CERVINIA_EUR}/день).`;
+    recommendationBodyRu = `В прогнозе на 25.12–03.01 ожидается потепление (${macro.warmDaysCount} из ${macro.forecastedDaysCount} дн. выше +1.5°C на 2100 м) в сочетании с ветром на верхах. Региональный пасс позволит гибко чередовать высотную Червинию, Ла-Тюиль и защищённую Пилу без доплат за разовые билеты.`;
   } else if (
     macro.forecastedDaysCount > 0 &&
     macro.daysOtherBeatsPilaCount > pilaInfo.bonusOtherDays
   ) {
     bestOptionId = 'regional';
     recommendationTitleRu = `По прогнозу лучше: Региональный Aosta Valley (${days} дн.)`;
-    recommendationBodyRu = `По текущему прогнозу на ${macro.forecastedDaysCount} дн. другие курорты (чаще всего ${topOtherName}) заметно обходят Пилу в ${macro.daysOtherBeatsPilaCount} дн. — это больше, чем ${pilaInfo.bonusOtherDays} бонусных дня в пассе Пилы. Доплата за Региональный (€${regionalPerPerson - pilaInfo.price}/чел.) дешевле покупки лишних разовых билетов (€${SINGLE_DAY_CERVINIA_EUR}–€${SINGLE_DAY_COURMAYEUR_EUR}/день).`;
+    recommendationBodyRu = `По текущему прогнозу на ${macro.forecastedDaysCount} дн. другие курорты (чаще всего ${topOtherName}) заметно обходят Пилу в ${macro.daysOtherBeatsPilaCount} дн. — это больше, чем ${pilaInfo.bonusOtherDays} бонусных дня в пассе Пилы. Доплата за Региональный (€${roundEur(regionalPerPerson - pilaInfo.price)}/чел.) дешевле покупки лишних разовых билетов (€${SINGLE_DAY_CERVINIA_EUR}–€${SINGLE_DAY_COURMAYEUR_EUR}/день).`;
   } else if (
     macro.forecastedDaysCount > 0 &&
     macro.badWeatherDaysCount >= 2 &&
@@ -370,10 +541,12 @@ export function compareSkiPasses(params: {
     recommendationBodyRu = `${forecastSummary} Экономия относительно Регионального — €${savingsGroup} на ${skiers} чел.`;
   }
 
-  const options = [regionalOption, pilaOption, comboOption, magicOption].map((opt) => ({
-    ...opt,
-    recommended: opt.id === bestOptionId,
-  }));
+  const options = [regionalOption, pilaOption, cerviniaOption, comboOption, magicOption].map(
+    (opt) => ({
+      ...opt,
+      recommended: opt.id === bestOptionId,
+    })
+  );
 
   return {
     options,

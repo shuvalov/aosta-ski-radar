@@ -1,8 +1,12 @@
-import { CheckCircle2, Info, Sparkles, Ticket } from 'lucide-react';
+import { CheckCircle2, ExternalLink, Info, Sparkles, Ticket } from 'lucide-react';
 import { useState } from 'react';
 import { RESORTS, TRIP_DATES } from '../data/resorts';
 import { scoreResortDay } from '../lib/scoring';
-import { compareSkiPasses, getPilaPrice } from '../lib/skipass';
+import {
+  OFFICIAL_RESORT_PRICE_CATALOG,
+  compareSkiPasses,
+  getPilaPrice,
+} from '../lib/skipass';
 import { formatShortDateRu } from '../lib/weatherCodes';
 import type {
   ForecastApiResponse,
@@ -364,6 +368,75 @@ export function SkiPassPlanner({
             ★ — курорты, входящие в Magic Skipass (Креваколь, Конь).
           </p>
         </div>
+      </section>
+
+      {/* Complete official 2026/27 High Season price catalog for all resorts & international passes */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="mb-3">
+          <h3 className="text-sm font-extrabold text-slate-950 dark:text-white">
+            Все официальные тарифы 2026/27 (высокий сезон)
+          </h3>
+          <p className="text-xs text-slate-600 dark:text-slate-400">
+            Взрослый билет: 1 день, полдня и 6 дней — прямые ссылки на официальные прайсы
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          {OFFICIAL_RESORT_PRICE_CATALOG.map((row) => (
+            <div
+              key={row.id}
+              className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-800/50"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-extrabold text-slate-950 dark:text-white">
+                    {row.nameRu}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
+                    {row.noteRu}
+                  </div>
+                </div>
+                <a
+                  href={row.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Официальный прайс: ${row.nameRu}`}
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-sky-700 hover:bg-sky-50 dark:border-slate-700 dark:bg-slate-900 dark:text-sky-400"
+                >
+                  <span>Прайс</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+
+              <div className="mt-2 grid grid-cols-3 gap-1.5 text-center text-xs">
+                <div className="rounded-lg bg-white px-2 py-1.5 dark:bg-slate-900">
+                  <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                    1 день
+                  </div>
+                  <div className="font-extrabold text-slate-950 dark:text-white">{row.day1}</div>
+                </div>
+                <div className="rounded-lg bg-white px-2 py-1.5 dark:bg-slate-900">
+                  <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                    Полдня
+                  </div>
+                  <div className="font-extrabold text-slate-950 dark:text-white">{row.halfDay}</div>
+                </div>
+                <div className="rounded-lg bg-white px-2 py-1.5 dark:bg-slate-900">
+                  <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                    6 дней
+                  </div>
+                  <div className="font-extrabold text-slate-950 dark:text-white">{row.day6}</div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <p className="mt-3 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+          Дополнительно по правилам долины Аоста: чип-карта €2 (многоразовая для всех курортов),
+          страховка гражданской ответственности обязательна по закону Италии (Snowcare €3.50/день),
+          шлем обязателен для всех, эвакуация без страховки €200.
+        </p>
       </section>
     </div>
   );

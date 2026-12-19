@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { RESORTS } from '../data/resorts';
 import type { ForecastApiResponse, HourlyPoint, ResortDailyForecast, ResortId } from '../types/ski';
-import { compareSkiPasses, getPilaPrice, getRegionalPrice } from './skipass';
+import {
+  OFFICIAL_RESORT_PRICE_CATALOG,
+  compareSkiPasses,
+  getCerviniaItalianPrice,
+  getPilaPrice,
+  getRegionalPrice,
+} from './skipass';
 
 function makeHour(hour: number, overrides: Partial<HourlyPoint> = {}): HourlyPoint {
   return {
@@ -68,6 +74,18 @@ describe('ski-pass cost comparison engine (2026/27 official rates + weather-driv
     expect(getPilaPrice(8)).toEqual({ price: 390, bonusOtherDays: 2 });
     expect(getPilaPrice(9)).toEqual({ price: 420, bonusOtherDays: 2 });
     expect(getPilaPrice(10)).toEqual({ price: 451, bonusOtherDays: 2 });
+
+    expect(getCerviniaItalianPrice(3)).toEqual({
+      price: 180.5,
+      bonusOtherDays: 1,
+      isExactOfficial: true,
+    });
+    expect(getCerviniaItalianPrice(6)).toEqual({
+      price: 338,
+      bonusOtherDays: 2,
+      isExactOfficial: true,
+    });
+    expect(OFFICIAL_RESORT_PRICE_CATALOG.length).toBe(9);
   });
 
   it('respects user-editable Pila price overrides', () => {
