@@ -9,5 +9,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["./**/*.ts", "../src/types/ski.ts", "../src/data/resorts.ts"]
+  "include": ["./**/*.ts", "../worker/**/*.ts", "../src/types/ski.ts", "../src/data/resorts.ts"]
 }

@@ -6,10 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "deploy": "wrangler deploy",
     "test": "vitest run",
     "test:watch": "vitest",
-    "cf:dev": "wrangler pages dev dist",
-    "lint": "oxlint src functions",
+    "cf:dev": "wrangler dev",
+    "lint": "oxlint src functions worker",
     "preview": "vite preview"
   },
   "dependencies": {

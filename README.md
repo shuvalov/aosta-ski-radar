@@ -1,32 +1,30 @@
-# React + TypeScript + Vite
+# Aosta Ski Radar
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/shuvalov/aosta-ski-radar)
 
-Currently, two official plugins are available:
+Мобильное устанавливаемое PWA-приложение на русском языке для выбора лучшего горнолыжного курорта долины Аоста (Valle d'Aosta, Италия) для катания по **синим и лёгким красным трассам** (поездка `25.12.2026 – 03.01.2027`).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Возможности
 
-## React Compiler
+- **Таб «Куда ехать»:** рейтинг 8 курортов долины Аоста (Пила, Червиния / Вальтурнанш, Ла-Тюиль, Курмайор, Монтероза, Торньон, Креваколь, Конь) по **Индексу комфорта (0–100)** на выбранный день или прямо сейчас (`Сейчас на склоне`), с почасовым разбором `08:00–17:00`, предупреждениями о ветре/тумане/гололёде и кнопками 1-тап (`Вебкамеры`, `Skilife`, `Маршрут`).
+- **Таб «Ски-пасс»:** калькулятор 2026/27 (Региональный Aosta Valley, Pila Multi-day с редактированием цены, Комбо, Magic Skipass) + матрица поездки `25.12–03.01` с макро-трендом ECMWF и открытыми трассами.
+- **Таб «Настройки»:** базовая локация (по умолчанию `P9X8+PM8 Bagnères, Saint-Christophe`), число лыжников, число дней катания, светлая/тёмная тема, очистка офлайн-кэша.
+- **Офлайн-режим (PWA):** `manifest.webmanifest` + Service Worker кэшируют интерфейс и последние ответы API для слабого сигнала на склоне.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Источники данных (без API-ключей)
 
-## Expanding the Oxlint configuration
+- **Open-Meteo** (`/api/forecast`, edge-кэш 30 мин): пакетный запрос на 2 высоты для каждого курорта (`blueZoneElevation` + `topElevation`), объединение `best_match` (дни 0–5 + `past_days=3`) и `ecmwf_ifs025` (до 16 дней).
+- **Skilife Valle d'Aosta** (`/api/status`, edge-кэш 20 мин, таймаут 4 с): живые данные об открытых трассах и подъёмниках с честным fallback `Нет данных`.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+## Локальный запуск
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm test
+npm run build
+npm run cf:dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Деплой на Cloudflare (Free Tier)
+
+Нажмите кнопку **Deploy to Cloudflare** вверху страницы — Cloudflare автоматически клонирует репозиторий, выполнит `npm run build` и задеплоит Worker + статические ассеты (`dist/`) бесплатно на вашем аккаунте.
