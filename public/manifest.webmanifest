@@ -1,0 +1,19 @@
+{
+  "name": "Aosta Ski Radar — Склон-радар долины Аоста",
+  "short_name": "Aosta Radar",
+  "description": "Ежедневные и живые условия катания в долине Аоста для синих и лёгких красных трасс.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f7fb",
+  "theme_color": "#0c4a6e",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
