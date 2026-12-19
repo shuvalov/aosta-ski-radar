@@ -43,6 +43,8 @@ export interface ScoringOptions {
   isFutureDate?: boolean;
   /** Current hour in Europe/Rome (0..23) to detect nighttime/after-hours lift closures */
   currentRomeHour?: number;
+  /** Known scheduled closure for the target date (e.g. off-season or planned lift shutdown) */
+  scheduledClosureReason?: string;
 }
 
 /**
@@ -274,7 +276,16 @@ export function computeComfortScoreFromHours(
   let opennessPts: number;
   let finalScore: number;
 
-  if (shouldUseLiveOpenness && liveStatus) {
+  if (options.scheduledClosureReason) {
+    // Known future/scheduled closure: never ignore it
+    opennessPts = 0;
+    finalScore = Math.min(25, (visPts + windPts + snowPts) * 0.3);
+    insights.push({
+      text: `Закрыто: ${options.scheduledClosureReason}`,
+      tone: 'danger',
+      priority: 105,
+    });
+  } else if (shouldUseLiveOpenness && liveStatus) {
     const slopeRatio =
       liveStatus.slopesTotal > 0 ? clamp(liveStatus.slopesOpen / liveStatus.slopesTotal, 0, 1) : 0;
     const liftRatio =

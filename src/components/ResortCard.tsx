@@ -26,6 +26,7 @@ interface ResortCardProps {
   driveMinutes: number;
   navigationUrl: string;
   isNowMode: boolean;
+  isFutureDate: boolean;
   activeHour?: number;
   onOpenHourly: () => void;
 }
@@ -66,6 +67,7 @@ export function ResortCard({
   driveMinutes,
   navigationUrl,
   isNowMode,
+  isFutureDate,
   activeHour,
   onOpenHourly,
 }: ResortCardProps) {
@@ -159,10 +161,18 @@ export function ResortCard({
             <Mountain className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
             <div className="min-w-0">
               <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                Трассы / подъёмники
+                {isFutureDate ? 'Прогноз подъёмников' : 'Сейчас (Skilife)'}
               </div>
               <div className="font-bold text-slate-900 dark:text-white">
-                {liveStatus ? (
+                {isFutureDate ? (
+                  windHoldRisk ? (
+                    <span className="text-rose-700 dark:text-rose-400">Риск закрытия</span>
+                  ) : summary.topGustsMax > 45 ? (
+                    <span className="text-amber-700 dark:text-amber-400">Ветрено наверху</span>
+                  ) : (
+                    <span>Синие/красн. {resort.blueRedRating}/5</span>
+                  )
+                ) : liveStatus ? (
                   <>
                     {liveStatus.slopesOpen}/{liveStatus.slopesTotal} · {liveStatus.liftsOpen}/
                     {liveStatus.liftsTotal}

@@ -200,4 +200,18 @@ describe('scoring engine (Индекс комфорта — синие/лёгк�
     expect(tomorrowCervinia.insights.some((i) => i.text === 'Открыто мало трасс')).toBe(false);
     expect(tomorrowCervinia.insights.some((i) => i.text === 'Подъёмники закрыты на ночь')).toBe(false);
   });
+
+  it('heavily penalizes known scheduled future-day lift/resort closures', () => {
+    const scheduledClosed = scoreResortDay(
+      RESORT_BY_ID.cervinia,
+      makeDay(),
+      undefined,
+      { isFutureDate: true, scheduledClosureReason: 'профилактика подъёмников' }
+    );
+
+    expect(scheduledClosed.score).toBeLessThanOrEqual(25);
+    expect(scheduledClosed.breakdown.openness).toBe(0);
+    expect(scheduledClosed.insights[0].text).toBe('Закрыто: профилактика подъёмников');
+    expect(scheduledClosed.insights[0].tone).toBe('danger');
+  });
 });

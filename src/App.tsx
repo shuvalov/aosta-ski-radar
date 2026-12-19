@@ -1,7 +1,8 @@
-import { AlertCircle, ArrowUpDown, Car, ExternalLink, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowUpDown, Car, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BottomNav, type ActiveTab } from './components/BottomNav';
 import { HourlyDrawer } from './components/HourlyDrawer';
+import { LiveStatusBanner } from './components/LiveStatusBanner';
 import { ResortCard } from './components/ResortCard';
 import { SettingsView } from './components/SettingsView';
 import { SkiPassPlanner } from './components/SkiPassPlanner';
@@ -196,11 +197,18 @@ export function App() {
       if (sortMode === 'drive') {
         return a.driveMinutes - b.driveMinutes || b.scoreResult.score - a.scoreResult.score;
       }
-      return b.scoreResult.score - a.scoreResult.score || a.driveMinutes - b.driveMinutes;
+      // Score ranking is strictly independent of resort distance (driveMinutes)
+      return (
+        b.scoreResult.score - a.scoreResult.score ||
+        b.resort.blueRedRating - a.resort.blueRedRating ||
+        a.resort.nameRu.localeCompare(b.resort.nameRu, 'ru')
+      );
     });
 
     return items;
   }, [forecast, status, resolvedDateIso, todayIso, isNowMode, currentRomeHour, settings, sortMode]);
+
+  const isFutureDate = resolvedDateIso > todayIso;
 
   const isTrendDate = useMemo(() => {
     const first = rankedResorts[0];
@@ -232,6 +240,13 @@ export function App() {
       <main className="mx-auto max-w-xl px-3 pt-3">
         {activeTab === 'radar' && (
           <div className="space-y-3">
+            {/* Live Skilife open slopes & lifts summary at top of ranking with exact timestamp */}
+            <LiveStatusBanner
+              status={status}
+              isFutureDate={isFutureDate}
+              currentRomeHour={currentRomeHour}
+            />
+
             {/* Sort bar & base town indicator */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs font-semibold text-slate-600 dark:text-slate-400">
@@ -269,22 +284,6 @@ export function App() {
               </div>
             </div>
 
-            {/* Skilife status unavailable fallback banner */}
-            {status?.status === 'unavailable' && (
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                <span>Живой статус Skilife сейчас недоступен — индекс рассчитан по погоде.</span>
-                <a
-                  href="https://www.skilife.ski/en/valle-daosta-slope-lift/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex shrink-0 items-center gap-1 font-bold text-sky-700 dark:text-sky-400"
-                >
-                  Skilife
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              </div>
-            )}
-
             {/* Error state */}
             {errorMessage && (
               <div className="flex items-start gap-2 rounded-2xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200">
@@ -316,6 +315,7 @@ export function App() {
                 driveMinutes={item.driveMinutes}
                 navigationUrl={item.navigationUrl}
                 isNowMode={isNowMode}
+                isFutureDate={isFutureDate}
                 activeHour={item.activeHour}
                 onOpenHourly={() =>
                   setDrawerResort({
