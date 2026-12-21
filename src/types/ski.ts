@@ -162,7 +162,9 @@ export interface UserSettings {
   customLon: number;
   customName: string;
   skiDays: number; // 3..10, default 6
-  skiersCount: number; // 1..10, default 2
+  skiersCount: number; // total skiers (kept for backwards compatibility)
+  adultsCount: number; // 1..10, default 4
+  juniorsCount: number; // 0..6 (8-16 y.o., Junior <16), default 1
   theme: 'light' | 'dark';
   pilaPriceOverrides: Partial<Record<number, number>>;
 }

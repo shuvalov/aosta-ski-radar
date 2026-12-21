@@ -138,23 +138,65 @@ export function SettingsView({ settings, onUpdateSettings, onClearCache }: Setti
         <div className="mt-3 space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-sm font-bold text-slate-900 dark:text-white">Количество лыжников</div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">Для расчёта бюджета ски-пассов</div>
+              <div className="text-sm font-bold text-slate-900 dark:text-white">Взрослые</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">Полный тариф 2026/27</div>
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                aria-label="Уменьшить число лыжников"
-                onClick={() => onUpdateSettings({ skiersCount: Math.max(1, settings.skiersCount - 1) })}
+                aria-label="Уменьшить число взрослых"
+                onClick={() => {
+                  const next = Math.max(1, settings.adultsCount - 1);
+                  onUpdateSettings({ adultsCount: next, skiersCount: next + settings.juniorsCount });
+                }}
                 className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-300 bg-slate-50 text-lg font-bold active:scale-95 dark:border-slate-700 dark:bg-slate-800"
               >
                 −
               </button>
-              <span className="w-8 text-center text-base font-extrabold">{settings.skiersCount}</span>
+              <span className="w-8 text-center text-base font-extrabold">{settings.adultsCount}</span>
               <button
                 type="button"
-                aria-label="Увеличить число лыжников"
-                onClick={() => onUpdateSettings({ skiersCount: Math.min(10, settings.skiersCount + 1) })}
+                aria-label="Увеличить число взрослых"
+                onClick={() => {
+                  const next = Math.min(10, settings.adultsCount + 1);
+                  onUpdateSettings({ adultsCount: next, skiersCount: next + settings.juniorsCount });
+                }}
+                className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-300 bg-slate-50 text-lg font-bold active:scale-95 dark:border-slate-700 dark:bg-slate-800"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
+            <div>
+              <div className="text-sm font-bold text-slate-900 dark:text-white">
+                Дети 8–16 лет (Junior)
+              </div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                Тариф Junior &lt;16 (напр. 14 лет, скидка ~30%)
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label="Уменьшить число детей"
+                onClick={() => {
+                  const next = Math.max(0, settings.juniorsCount - 1);
+                  onUpdateSettings({ juniorsCount: next, skiersCount: settings.adultsCount + next });
+                }}
+                className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-300 bg-slate-50 text-lg font-bold active:scale-95 dark:border-slate-700 dark:bg-slate-800"
+              >
+                −
+              </button>
+              <span className="w-8 text-center text-base font-extrabold">{settings.juniorsCount}</span>
+              <button
+                type="button"
+                aria-label="Увеличить число детей"
+                onClick={() => {
+                  const next = Math.min(6, settings.juniorsCount + 1);
+                  onUpdateSettings({ juniorsCount: next, skiersCount: settings.adultsCount + next });
+                }}
                 className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-300 bg-slate-50 text-lg font-bold active:scale-95 dark:border-slate-700 dark:bg-slate-800"
               >
                 +

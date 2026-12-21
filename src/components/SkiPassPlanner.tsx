@@ -56,13 +56,18 @@ export function SkiPassPlanner({
 
   const comparison = compareSkiPasses({
     skiDays: settings.skiDays,
-    skiersCount: settings.skiersCount,
+    adultsCount: settings.adultsCount,
+    juniorsCount: settings.juniorsCount,
     pilaPriceOverrides: settings.pilaPriceOverrides,
     forecast,
     status,
   });
 
   const currentPilaPrice = getPilaPrice(settings.skiDays, settings.pilaPriceOverrides).price;
+  const groupSummaryRu =
+    settings.juniorsCount > 0
+      ? `${settings.adultsCount} взр. + ${settings.juniorsCount} реб. (14 лет, Junior <16)`
+      : `${settings.adultsCount} взр.`;
 
   return (
     <div className="space-y-4">
@@ -74,8 +79,7 @@ export function SkiPassPlanner({
               Калькулятор ски-пассов 2026/27
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              Высокий сезон 26.12–03.01 · офиц. тарифы (skilife.ski / pila.it / Cervino S.p.A.) ·{' '}
-              {settings.skiersCount} чел.
+              Высокий сезон 26.12–03.01 · {groupSummaryRu} · офиц. тарифы
             </p>
           </div>
           <Ticket className="h-6 w-6 shrink-0 text-sky-700 dark:text-sky-400" />
@@ -113,7 +117,7 @@ export function SkiPassPlanner({
         {/* Editable Pila price override */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
           <span className="text-xs text-slate-600 dark:text-slate-400">
-            Цена Pila ({settings.skiDays} дн.): <strong>€{currentPilaPrice}</strong>
+            Цена Pila ({settings.skiDays} дн., взр.): <strong>€{currentPilaPrice}</strong>
           </span>
           <button
             type="button"
@@ -198,7 +202,7 @@ export function SkiPassPlanner({
         </div>
       </section>
 
-      {/* 4 Pass options */}
+      {/* Pass options with 2-group breakdown */}
       <section className="space-y-2.5">
         {comparison.options.map((opt) => (
           <div
@@ -231,13 +235,36 @@ export function SkiPassPlanner({
                   €{opt.pricePerPerson}
                 </div>
                 <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                  ~€{opt.pricePerDay}/день
+                  взр. · 14 л.: €{opt.pricePerJunior}
                 </div>
-                {settings.skiersCount > 1 && (
-                  <div className="mt-0.5 text-xs font-bold text-sky-700 dark:text-sky-400">
-                    Итого: €{opt.totalPrice}
-                  </div>
-                )}
+              </div>
+            </div>
+
+            {/* 2-Group budget split: Group 1 (2 adults), Group 2 (2 adults + 14 y.o.), Total */}
+            <div className="mt-3 grid grid-cols-3 gap-1.5 rounded-xl bg-slate-50 p-2 text-center dark:bg-slate-800/70">
+              <div className="rounded-lg bg-white px-1.5 py-1.5 dark:bg-slate-900">
+                <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                  2 взрослых
+                </div>
+                <div className="text-xs font-extrabold text-slate-950 dark:text-white">
+                  €{opt.group1Total}
+                </div>
+              </div>
+              <div className="rounded-lg bg-white px-1.5 py-1.5 dark:bg-slate-900">
+                <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                  2 взр. + 14 л.
+                </div>
+                <div className="text-xs font-extrabold text-slate-950 dark:text-white">
+                  €{opt.group2Total}
+                </div>
+              </div>
+              <div className="rounded-lg bg-sky-50 px-1.5 py-1.5 dark:bg-sky-950/60">
+                <div className="text-[10px] font-semibold text-sky-800 dark:text-sky-300">
+                  Всего ({settings.adultsCount}+{settings.juniorsCount})
+                </div>
+                <div className="text-xs font-extrabold text-sky-900 dark:text-sky-200">
+                  €{opt.totalPrice}
+                </div>
               </div>
             </div>
 

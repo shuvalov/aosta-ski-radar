@@ -69,19 +69,21 @@ describe('ski-pass cost comparison engine (2026/27 official rates + weather-driv
     expect(getRegionalPrice(6)).toBe(406);
     expect(getRegionalPrice(10)).toBe(606);
 
-    expect(getPilaPrice(6)).toEqual({ price: 312, bonusOtherDays: 2 });
-    expect(getPilaPrice(7)).toEqual({ price: 356, bonusOtherDays: 2 });
-    expect(getPilaPrice(8)).toEqual({ price: 390, bonusOtherDays: 2 });
-    expect(getPilaPrice(9)).toEqual({ price: 420, bonusOtherDays: 2 });
-    expect(getPilaPrice(10)).toEqual({ price: 451, bonusOtherDays: 2 });
+    expect(getPilaPrice(6)).toEqual({ price: 312, juniorPrice: 218, bonusOtherDays: 2 });
+    expect(getPilaPrice(7)).toEqual({ price: 356, juniorPrice: 249, bonusOtherDays: 2 });
+    expect(getPilaPrice(8)).toEqual({ price: 390, juniorPrice: 273, bonusOtherDays: 2 });
+    expect(getPilaPrice(9)).toEqual({ price: 420, juniorPrice: 294, bonusOtherDays: 2 });
+    expect(getPilaPrice(10)).toEqual({ price: 451, juniorPrice: 316, bonusOtherDays: 2 });
 
     expect(getCerviniaItalianPrice(3)).toEqual({
       price: 180.5,
+      juniorPrice: 126.5,
       bonusOtherDays: 1,
       isExactOfficial: true,
     });
     expect(getCerviniaItalianPrice(6)).toEqual({
       price: 338,
+      juniorPrice: 236.5,
       bonusOtherDays: 2,
       isExactOfficial: true,
     });
@@ -89,7 +91,11 @@ describe('ski-pass cost comparison engine (2026/27 official rates + weather-driv
   });
 
   it('respects user-editable Pila price overrides', () => {
-    expect(getPilaPrice(6, { 6: 325 })).toEqual({ price: 325, bonusOtherDays: 2 });
+    expect(getPilaPrice(6, { 6: 325 })).toEqual({
+      price: 325,
+      juniorPrice: 227,
+      bonusOtherDays: 2,
+    });
   });
 
   it('recommends Regional when forecast shows other resorts clearly beat Pila on more days than Pila bonus days', () => {
@@ -101,7 +107,7 @@ describe('ski-pass cost comparison engine (2026/27 official rates + weather-driv
       return {};
     });
 
-    const res = compareSkiPasses({ skiDays: 6, skiersCount: 2, forecast });
+    const res = compareSkiPasses({ skiDays: 6, adultsCount: 4, juniorsCount: 1, forecast });
     expect(res.bestOptionId).toBe('regional');
     expect(res.macro.daysOtherBeatsPilaCount).toBe(4);
     expect(res.recommendationTitleRu).toContain('Региональный');
@@ -118,15 +124,16 @@ describe('ski-pass cost comparison engine (2026/27 official rates + weather-driv
       return {};
     });
 
-    const res = compareSkiPasses({ skiDays: 6, skiersCount: 2, forecast });
+    const res = compareSkiPasses({ skiDays: 6, adultsCount: 4, juniorsCount: 1, forecast });
     expect(res.bestOptionId).toBe('pila');
     expect(res.macro.windyDaysCount).toBe(3);
   });
 
-  it('computes group totals and highlights Magic Skipass exclusions', () => {
+  it('computes 2-group totals (2 adults + 2 adults & 14 y.o. junior) and highlights Magic Skipass exclusions', () => {
     const res = compareSkiPasses({
       skiDays: 6,
-      skiersCount: 2,
+      adultsCount: 4,
+      juniorsCount: 1,
       status: {
         status: 'ok',
         fetchedAt: '2026-12-20T08:00:00Z',
@@ -139,11 +146,28 @@ describe('ski-pass cost comparison engine (2026/27 official rates + weather-driv
 
     const regional = res.options.find((o) => o.id === 'regional')!;
     const pila = res.options.find((o) => o.id === 'pila')!;
+    const cervinia = res.options.find((o) => o.id === 'cervinia')!;
     const magic = res.options.find((o) => o.id === 'magic')!;
 
-    expect(regional.totalPrice).toBe(406 * 2);
-    expect(pila.totalPrice).toBe(312 * 2);
-    expect(magic.totalPrice).toBe(100 * 2);
+    // Regional 6d: adult €406, Junior <16 €284
+    expect(regional.group1Total).toBe(406 * 2);
+    expect(regional.group2Total).toBe(406 * 2 + 284);
+    expect(regional.totalPrice).toBe(406 * 4 + 284);
+
+    // Pila 6d: adult €312, Junior <16 €218
+    expect(pila.group1Total).toBe(312 * 2);
+    expect(pila.group2Total).toBe(312 * 2 + 218);
+    expect(pila.totalPrice).toBe(312 * 4 + 218);
+
+    // Cervinia 6d: adult €338, Junior <16 €236.50
+    expect(cervinia.group1Total).toBe(338 * 2);
+    expect(cervinia.group2Total).toBe(338 * 2 + 236.5);
+    expect(cervinia.totalPrice).toBe(338 * 4 + 236.5);
+
+    // Magic Skipass: adult €100, Junior <16 €80
+    expect(magic.group1Total).toBe(200);
+    expect(magic.group2Total).toBe(280);
+    expect(magic.totalPrice).toBe(480);
     expect(magic.caveatsRu.some((c) => c.includes('НЕ включает'))).toBe(true);
     expect(magic.prosRu.some((p) => p.includes('12/20'))).toBe(true);
   });

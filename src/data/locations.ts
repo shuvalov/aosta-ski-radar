@@ -115,7 +115,9 @@ export const DEFAULT_SETTINGS: UserSettings = {
   customLon: 7.3667,
   customName: 'Bagnères (P9X8+PM8)',
   skiDays: 6,
-  skiersCount: 2,
+  skiersCount: 5,
+  adultsCount: 4,
+  juniorsCount: 1,
   theme: 'light',
   pilaPriceOverrides: {},
 };

@@ -10,9 +10,16 @@ export function loadSettings(): UserSettings {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<UserSettings>;
+    const adultsCount =
+      typeof parsed.adultsCount === 'number' ? parsed.adultsCount : DEFAULT_SETTINGS.adultsCount;
+    const juniorsCount =
+      typeof parsed.juniorsCount === 'number' ? parsed.juniorsCount : DEFAULT_SETTINGS.juniorsCount;
     return {
       ...DEFAULT_SETTINGS,
       ...parsed,
+      adultsCount,
+      juniorsCount,
+      skiersCount: adultsCount + juniorsCount,
       pilaPriceOverrides: {
         ...DEFAULT_SETTINGS.pilaPriceOverrides,
         ...(parsed.pilaPriceOverrides ?? {}),
