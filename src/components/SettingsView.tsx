@@ -165,7 +165,7 @@ export function SettingsView({ settings, onUpdateSettings, onClearCache }: Setti
           <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
             <div>
               <div className="text-sm font-bold text-slate-900 dark:text-white">Дней катания</div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">В окне 25.12 – 03.01</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">В окне 26.12 – 03.01</div>
             </div>
             <div className="flex items-center gap-2">
               <button

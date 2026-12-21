@@ -182,7 +182,7 @@ describe('scoring engine (Индекс комфорта — синие/лёгк�
     expect(eveningCervinia.insights.some((i) => i.text === 'Подъёмники закрыты на ночь')).toBe(true);
   });
 
-  it('ignores current live lift closure when scoring future dates (Tomorrow / 25.12-03.01)', () => {
+  it('ignores current live lift closure when scoring future dates (Tomorrow / 26.12-03.01)', () => {
     const tomorrowCervinia = scoreResortDay(
       RESORT_BY_ID.cervinia,
       makeDay(),

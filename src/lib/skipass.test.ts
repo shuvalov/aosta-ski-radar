@@ -35,7 +35,7 @@ function makeHour(hour: number, overrides: Partial<HourlyPoint> = {}): HourlyPoi
 function makeForecastForTrip(
   customize: (resortId: ResortId, date: string) => Partial<HourlyPoint>
 ): ForecastApiResponse {
-  const dates = ['2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30'];
+  const dates = ['2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'];
   const resorts = {} as ForecastApiResponse['resorts'];
 
   for (const r of RESORTS) {
@@ -95,7 +95,7 @@ describe('ski-pass cost comparison engine (2026/27 official rates + weather-driv
   it('recommends Regional when forecast shows other resorts clearly beat Pila on more days than Pila bonus days', () => {
     // Pila is foggy/flat-light on 4 days while Cervinia is sunny & calm
     const forecast = makeForecastForTrip((resortId, date) => {
-      if (resortId === 'pila' && ['2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28'].includes(date)) {
+      if (resortId === 'pila' && ['2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29'].includes(date)) {
         return { visibility: 700, cloudCoverLow: 95, sunshineDuration: 0, weatherCode: 45 };
       }
       return {};

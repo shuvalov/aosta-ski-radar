@@ -45,7 +45,7 @@ export function TopBar({
 }: TopBarProps) {
   const availableSet = new Set(availableDates);
 
-  // Quick pills: Сейчас, Сегодня, Завтра, plus all trip dates 25.12-03.01
+  // Quick pills: Сейчас, Сегодня, Завтра, plus all trip dates 26.12-03.01
   const quickButtons: { id: DateSelectionMode; label: string; sub?: string; disabled?: boolean }[] = [
     { id: 'now', label: 'Сейчас', sub: 'на склоне' },
     { id: 'today', label: 'Сегодня', sub: formatShortDateRu(todayIso).dayMonth },

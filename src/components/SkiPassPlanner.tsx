@@ -74,7 +74,7 @@ export function SkiPassPlanner({
               Калькулятор ски-пассов 2026/27
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              Высокий сезон 25.12–03.01 · офиц. тарифы (skilife.ski / pila.it / Cervino S.p.A.) ·{' '}
+              Высокий сезон 26.12–03.01 · офиц. тарифы (skilife.ski / pila.it / Cervino S.p.A.) ·{' '}
               {settings.skiersCount} чел.
             </p>
           </div>
@@ -84,7 +84,7 @@ export function SkiPassPlanner({
         {/* Days picker (3..10) */}
         <div className="mt-3">
           <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
-            <span>Дней катания в окне 25.12–03.01:</span>
+            <span>Дней катания в окне 26.12–03.01:</span>
             <span className="text-sm font-extrabold text-sky-700 dark:text-sky-400">
               {settings.skiDays} дн.
             </span>
@@ -257,12 +257,12 @@ export function SkiPassPlanner({
         ))}
       </section>
 
-      {/* Multi-day matrix (25.12 - 03.01) */}
+      {/* Multi-day matrix (26.12 - 03.01) */}
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-start justify-between gap-2">
           <div>
             <h3 className="text-sm font-extrabold text-slate-950 dark:text-white">
-              Матрица поездки 25.12 – 03.01
+              Матрица поездки 26.12 – 03.01
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-400">
               Макро-тренд ECMWF + текущий статус открытых трасс

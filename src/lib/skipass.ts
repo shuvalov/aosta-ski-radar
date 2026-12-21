@@ -462,7 +462,7 @@ export function compareSkiPasses(params: {
     totalPrice: roundEur(comboPerPerson * skiers),
     pricePerDay: Math.round(comboPerPerson / days),
     prosRu: [
-      'Не сгорают дни, если пропустить шторм или плоский свет внутри окна 25.12–03.01',
+      'Не сгорают дни, если пропустить шторм или плоский свет внутри окна 26.12–03.01',
       'Разовый день в Червинии (Италия) стоит €64 весь сезон, Торньон в высокий сезон — €39.50',
     ],
     caveatsRu: [
@@ -484,7 +484,7 @@ export function compareSkiPasses(params: {
     totalPrice: roundEur(magicPerPerson * skiers),
     pricePerDay: Math.round(magicPerPerson / days),
     prosRu: [
-      'Офиц. тариф 2026/27 (~€17/день), действует в праздники 25.12–03.01 и можно не подряд',
+      'Офиц. тариф 2026/27 (~€17/день), действует в праздники 26.12–03.01 и можно не подряд',
       magicOpenText,
     ],
     caveatsRu: [
@@ -510,7 +510,7 @@ export function compareSkiPasses(params: {
   } else if (macro.forecastedDaysCount > 0 && macro.warmDaysCount >= 3) {
     bestOptionId = 'regional';
     recommendationTitleRu = `По прогнозу лучше: Региональный Aosta Valley (${days} дн.)`;
-    recommendationBodyRu = `В прогнозе на 25.12–03.01 ожидается потепление (${macro.warmDaysCount} из ${macro.forecastedDaysCount} дн. выше +1.5°C на 2100 м) в сочетании с ветром на верхах. Региональный пасс позволит гибко чередовать высотную Червинию, Ла-Тюиль и защищённую Пилу без доплат за разовые билеты.`;
+    recommendationBodyRu = `В прогнозе на 26.12–03.01 ожидается потепление (${macro.warmDaysCount} из ${macro.forecastedDaysCount} дн. выше +1.5°C на 2100 м) в сочетании с ветром на верхах. Региональный пасс позволит гибко чередовать высотную Червинию, Ла-Тюиль и защищённую Пилу без доплат за разовые билеты.`;
   } else if (
     macro.forecastedDaysCount > 0 &&
     macro.daysOtherBeatsPilaCount > pilaInfo.bonusOtherDays
@@ -526,11 +526,11 @@ export function compareSkiPasses(params: {
   ) {
     bestOptionId = 'combo';
     recommendationTitleRu = `По прогнозу гибче: Комбо (Пила ${pilaBaseDays} дн. + разовые)`;
-    recommendationBodyRu = `В окне 25.12–03.01 прогноз показывает ${macro.badWeatherDaysCount} дн. со сложными условиями (туман/плоский свет или ветер, индекс <55). Цельные ски-пассы действуют подряд, поэтому Комбо позволит переждать непогоду без потери оплаченных дней и при этом съездить в Червинию в лучший ясный день.`;
+    recommendationBodyRu = `В окне 26.12–03.01 прогноз показывает ${macro.badWeatherDaysCount} дн. со сложными условиями (туман/плоский свет или ветер, индекс <55). Цельные ски-пассы действуют подряд, поэтому Комбо позволит переждать непогоду без потери оплаченных дней и при этом съездить в Червинию в лучший ясный день.`;
   } else if (macro.forecastedDaysCount > 0 && macro.windyDaysCount >= 2) {
     bestOptionId = 'pila';
     recommendationTitleRu = `По прогнозу оптимально: Pila Multi-day (${days} дн.)`;
-    recommendationBodyRu = `В прогнозе на 25.12–03.01 есть ${macro.windyDaysCount} ветреных дн. (порывы >55 км/ч на верхах Червинии и Ла-Тюиля). Лесная Пила (ср. балл ${macro.pilaAvgScore ?? '—'}) стабильнее защищена от ветра, а ${pilaInfo.bonusOtherDays} бонусных дня в пассе хватит на выезды в ясный штиль. Экономия против Регионального — €${savingsGroup} на ${skiers} чел.`;
+    recommendationBodyRu = `В прогнозе на 26.12–03.01 есть ${macro.windyDaysCount} ветреных дн. (порывы >55 км/ч на верхах Червинии и Ла-Тюиля). Лесная Пила (ср. балл ${macro.pilaAvgScore ?? '—'}) стабильнее защищена от ветра, а ${pilaInfo.bonusOtherDays} бонусных дня в пассе хватит на выезды в ясный штиль. Экономия против Регионального — €${savingsGroup} на ${skiers} чел.`;
   } else {
     bestOptionId = 'pila';
     recommendationTitleRu = `Оптимально по цене и погоде: Pila Multi-day (${days} дн.)`;

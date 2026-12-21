@@ -194,11 +194,10 @@ export const RESORT_BY_ID: Record<ResortId, ResortConfig> = RESORTS.reduce(
   {} as Record<ResortId, ResortConfig>
 );
 
-export const TRIP_START_DATE = '2026-12-25';
+export const TRIP_START_DATE = '2026-12-26';
 export const TRIP_END_DATE = '2027-01-03';
 
 export const TRIP_DATES: string[] = [
-  '2026-12-25',
   '2026-12-26',
   '2026-12-27',
   '2026-12-28',

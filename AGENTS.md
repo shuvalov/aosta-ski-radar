@@ -1,6 +1,6 @@
 # AGENTS.md — Aosta Ski Radar
 
-Mobile-first Russian-language PWA for daily and live Aosta Valley ski conditions (blue & easy red slopes profile, trip window 2026-12-25 to 2027-01-03), deployed on Cloudflare Pages Free Tier.
+Mobile-first Russian-language PWA for daily and live Aosta Valley ski conditions (blue & easy red slopes profile, trip window 2026-12-26 to 2027-01-03), deployed on Cloudflare Pages Free Tier.
 
 ## Tech Stack
 - **Frontend:** Vite + React + TypeScript + Tailwind CSS v4 (`src/`)

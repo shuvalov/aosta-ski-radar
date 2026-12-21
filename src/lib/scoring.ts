@@ -39,7 +39,7 @@ interface CandidateInsight extends ScoreInsight {
 }
 
 export interface ScoringOptions {
-  /** True when scoring a future date (e.g. tomorrow or 25.12-03.01) so today's live lift status does not skew the forecast */
+  /** True when scoring a future date (e.g. tomorrow or 26.12-03.01) so today's live lift status does not skew the forecast */
   isFutureDate?: boolean;
   /** Current hour in Europe/Rome (0..23) to detect nighttime/after-hours lift closures */
   currentRomeHour?: number;
