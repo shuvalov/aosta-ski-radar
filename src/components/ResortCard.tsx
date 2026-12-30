@@ -142,7 +142,10 @@ export function ResortCard({
                 Синие ({resort.blueZoneElevation} м)
               </div>
               <div className="font-bold text-slate-900 dark:text-white">
-                {formatTemp(summary.tempBlueAvg)} · 0°C: {summary.freezingLevelAvg} м
+                {formatTemp(summary.tempBlueAvg)}C
+              </div>
+              <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                Граница 0°: {summary.freezingLevelAvg} м
               </div>
             </div>
           </div>
