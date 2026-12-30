@@ -15,6 +15,7 @@ interface TopBarProps {
   isRefreshing: boolean;
   onRefresh: () => void;
   isTrendDate: boolean;
+  isPastDate: boolean;
 }
 
 function formatUpdatedTime(iso: string | null): string {
@@ -42,11 +43,18 @@ export function TopBar({
   isRefreshing,
   onRefresh,
   isTrendDate,
+  isPastDate,
 }: TopBarProps) {
   const availableSet = new Set(availableDates);
 
-  // Quick pills: Сейчас, Сегодня, Завтра, plus all trip dates 26.12-03.01
-  const quickButtons: { id: DateSelectionMode; label: string; sub?: string; disabled?: boolean }[] = [
+  // Quick pills: Сейчас, Сегодня, Завтра, plus all trip dates 26.12-03.01 (including past trip days)
+  const quickButtons: {
+    id: DateSelectionMode;
+    label: string;
+    sub?: string;
+    disabled?: boolean;
+    isPast?: boolean;
+  }[] = [
     { id: 'now', label: 'Сейчас', sub: 'на склоне' },
     { id: 'today', label: 'Сегодня', sub: formatShortDateRu(todayIso).dayMonth },
     { id: 'tomorrow', label: 'Завтра', sub: formatShortDateRu(tomorrowIso).dayMonth },
@@ -54,8 +62,15 @@ export function TopBar({
 
   const tripPills = TRIP_DATES.filter((d) => d !== todayIso && d !== tomorrowIso).map((d) => {
     const { dayMonth, weekday } = formatShortDateRu(d);
+    const isPast = d < todayIso;
     const hasData = availableSet.size === 0 || availableSet.has(d);
-    return { id: d, label: dayMonth, sub: weekday, disabled: !hasData };
+    return {
+      id: d,
+      label: dayMonth,
+      sub: isPast ? `${weekday} · арх.` : weekday,
+      disabled: !hasData,
+      isPast,
+    };
   });
 
   return (
@@ -109,7 +124,9 @@ export function TopBar({
                     ? 'bg-sky-700 text-white shadow-sm dark:bg-sky-600'
                     : item.disabled
                       ? 'border border-slate-200 bg-slate-100 text-slate-400 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-600'
-                      : 'border border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200'
+                      : item.isPast
+                        ? 'border border-dashed border-slate-300 bg-slate-50/90 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300'
+                        : 'border border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200'
                 }`}
               >
                 <span className="text-xs font-bold leading-tight">{item.label}</span>
@@ -127,7 +144,13 @@ export function TopBar({
           })}
         </div>
 
-        {isTrendDate && (
+        {isPastDate && (
+          <div className="mt-2 rounded-lg border border-slate-300 bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
+            Архив погоды · прошедший день поездки (факт по данным Open-Meteo, для сравнения курортов).
+          </div>
+        )}
+
+        {isTrendDate && !isPastDate && (
           <div className="mt-2 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200">
             Предварительный тренд (ECMWF) · прогноз &gt;5 дней, точность ниже — сверяйтесь ближе к выезду.
           </div>

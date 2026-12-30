@@ -180,6 +180,7 @@ export function App() {
 
       const result = scoreResortDay(resort, dayForecast, liveStatus, {
         isFutureDate: resolvedDateIso > todayIso,
+        isPastDate: resolvedDateIso < todayIso,
         currentRomeHour,
       });
       return {
@@ -213,11 +214,12 @@ export function App() {
   }, [forecast, status, resolvedDateIso, todayIso, isNowMode, currentRomeHour, settings, sortMode]);
 
   const isFutureDate = resolvedDateIso > todayIso;
+  const isPastDate = resolvedDateIso < todayIso;
 
   const isTrendDate = useMemo(() => {
     const first = rankedResorts[0];
-    return first?.dayForecast.confidence === 'trend';
-  }, [rankedResorts]);
+    return !isPastDate && first?.dayForecast.confidence === 'trend';
+  }, [rankedResorts, isPastDate]);
 
   const activeBase = useMemo(() => getActiveBaseCoords(settings), [settings]);
 
@@ -239,6 +241,7 @@ export function App() {
         isRefreshing={isRefreshing}
         onRefresh={handleManualRefresh}
         isTrendDate={activeTab === 'radar' && isTrendDate}
+        isPastDate={activeTab === 'radar' && isPastDate}
       />
 
       <main className="mx-auto max-w-xl px-3 pt-3">
@@ -248,6 +251,7 @@ export function App() {
             <LiveStatusBanner
               status={status}
               isFutureDate={isFutureDate}
+              isPastDate={isPastDate}
               currentRomeHour={currentRomeHour}
             />
 
@@ -320,6 +324,7 @@ export function App() {
                 navigationUrl={item.navigationUrl}
                 isNowMode={isNowMode}
                 isFutureDate={isFutureDate}
+                isPastDate={isPastDate}
                 activeHour={item.activeHour}
                 onOpenHourly={() =>
                   setDrawerResort({

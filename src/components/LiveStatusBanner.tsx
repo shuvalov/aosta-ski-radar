@@ -7,6 +7,7 @@ import type { StatusApiResponse } from '../types/ski';
 interface LiveStatusBannerProps {
   status: StatusApiResponse | null;
   isFutureDate: boolean;
+  isPastDate: boolean;
   currentRomeHour: number;
 }
 
@@ -46,6 +47,7 @@ function getLatestUpdateLabel(status: StatusApiResponse | null): string {
 export function LiveStatusBanner({
   status,
   isFutureDate,
+  isPastDate,
   currentRomeHour,
 }: LiveStatusBannerProps) {
   const [expanded, setExpanded] = useState(true);
@@ -93,9 +95,11 @@ export function LiveStatusBanner({
               · {timestampLabel}
             </span>
           </div>
-          {isFutureDate && (
+          {(isFutureDate || isPastDate) && (
             <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-              Только для справки — не влияет на рейтинг будущих дней
+              {isPastDate
+                ? 'Только для справки — не влияет на оценку прошедших дней'
+                : 'Только для справки — не влияет на рейтинг будущих дней'}
             </p>
           )}
         </div>

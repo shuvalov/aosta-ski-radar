@@ -227,4 +227,23 @@ describe('scoring engine (Индекс комфорта — синие/лёгк�
     const result = scoreResortDay(livigno, makeDay(), undefined);
     expect(result.score).toBeGreaterThanOrEqual(90);
   });
+
+  it('ignores today live lift closure when comparing past trip days', () => {
+    const pastCervinia = scoreResortDay(
+      RESORT_BY_ID.cervinia,
+      makeDay(),
+      {
+        liftsOpen: 0,
+        liftsTotal: 23,
+        slopesOpen: 0,
+        slopesTotal: 73,
+        lastUpdate: '30-12-2026 17:00',
+      },
+      { isPastDate: true, currentRomeHour: 17 }
+    );
+
+    expect(pastCervinia.score).toBeGreaterThanOrEqual(90);
+    expect(pastCervinia.insights.some((i) => i.text === 'Трассы сейчас закрыты')).toBe(false);
+    expect(pastCervinia.insights.some((i) => i.text === 'Подъёмники закрыты на ночь')).toBe(false);
+  });
 });

@@ -41,6 +41,8 @@ interface CandidateInsight extends ScoreInsight {
 export interface ScoringOptions {
   /** True when scoring a future date (e.g. tomorrow or 26.12-03.01) so today's live lift status does not skew the forecast */
   isFutureDate?: boolean;
+  /** True when scoring a past trip day so today's live lift status does not skew historical comparison */
+  isPastDate?: boolean;
   /** Current hour in Europe/Rome (0..23) to detect nighttime/after-hours lift closures */
   currentRomeHour?: number;
   /** Known scheduled closure for the target date (e.g. off-season or planned lift shutdown) */
@@ -271,7 +273,8 @@ export function computeComfortScoreFromHours(
   const hasLiveStatus =
     liveStatus !== undefined && (liveStatus.slopesTotal > 0 || liveStatus.liftsTotal > 0);
   const afterHoursClosure = isAfterHoursSkilifeStatus(liveStatus, options.currentRomeHour);
-  const shouldUseLiveOpenness = hasLiveStatus && !options.isFutureDate && !afterHoursClosure;
+  const isNonTodayDate = Boolean(options.isFutureDate || options.isPastDate);
+  const shouldUseLiveOpenness = hasLiveStatus && !isNonTodayDate && !afterHoursClosure;
 
   let opennessPts: number;
   let finalScore: number;
@@ -306,14 +309,14 @@ export function computeComfortScoreFromHours(
 
     finalScore = visPts + windPts + snowPts + opennessPts;
   } else {
-    // Live status unavailable, future date, or after-hours nighttime closure:
+    // Live status unavailable, non-today date (future or past trip day), or after-hours nighttime closure:
     // keep static blue-friendliness (10 pts) and redistribute remaining 10 pts across weather (80 -> 90 pts)
     const weatherSum = visPts + windPts + snowPts; // 0..80
     const scaledWeather = weatherSum * (90 / 80);
     opennessPts = staticBlueRatio * 10;
     finalScore = scaledWeather + opennessPts;
 
-    if (!options.isFutureDate && afterHoursClosure) {
+    if (!isNonTodayDate && afterHoursClosure) {
       insights.push({ text: 'Подъёмники закрыты на ночь', tone: 'neutral', priority: 74 });
     } else if (resort.blueRedRating >= 4.5) {
       insights.push({ text: 'Отличные синие трассы', tone: 'positive', priority: 30 });

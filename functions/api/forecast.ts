@@ -1,4 +1,4 @@
-import { RESORTS } from '../../src/data/resorts';
+import { RESORTS, TRIP_DATES } from '../../src/data/resorts';
 import type {
   ForecastApiResponse,
   HourlyPoint,
@@ -254,7 +254,15 @@ export const onRequestGet: PagesFunction = async (context) => {
     }
   }
 
-  const shortUrl = buildOpenMeteoUrl('best_match', 6, 3);
+  const todayRome = getTodayRomeDate();
+  const tripStart = TRIP_DATES[0];
+  const diffFromTripStart = Math.floor(
+    (Date.parse(`${todayRome}T12:00:00Z`) - Date.parse(`${tripStart}T12:00:00Z`)) / 86400_000
+  );
+  // Cover all past trip days (from 26.12) plus 3 lookback days for 72h fresh snow & freeze-thaw
+  const requiredPastDays = Math.min(92, Math.max(3, diffFromTripStart + 3));
+
+  const shortUrl = buildOpenMeteoUrl('best_match', 6, requiredPastDays);
   const extUrl = buildOpenMeteoUrl('ecmwf_ifs025', 16, 0);
 
   try {
@@ -277,7 +285,6 @@ export const onRequestGet: PagesFunction = async (context) => {
       ? ((await extRes.json()) as OpenMeteoLocationResponse[])
       : [];
 
-    const todayRome = getTodayRomeDate();
     const resortsPayload = {} as Record<ResortId, ResortForecastPayload>;
     const allDates = new Set<string>();
 
@@ -337,9 +344,9 @@ export const onRequestGet: PagesFunction = async (context) => {
         }
       }
 
-      // Override days 0..5 with high-resolution best_match
+      // Override with high-resolution best_match (including all past trip days from 26.12)
       for (const [date, dayData] of Object.entries(shortDays)) {
-        if (date >= todayRome) {
+        if (date >= tripStart || date >= todayRome) {
           mergedDays[date] = dayData;
           allDates.add(date);
         }

@@ -27,6 +27,7 @@ interface ResortCardProps {
   navigationUrl: string | null;
   isNowMode: boolean;
   isFutureDate: boolean;
+  isPastDate: boolean;
   activeHour?: number;
   onOpenHourly: () => void;
 }
@@ -68,6 +69,7 @@ export function ResortCard({
   navigationUrl,
   isNowMode,
   isFutureDate,
+  isPastDate,
   activeHour,
   onOpenHourly,
 }: ResortCardProps) {
@@ -123,7 +125,11 @@ export function ResortCard({
         {windHoldRisk && (
           <div className="mt-2.5 flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-600 px-2.5 py-1.5 text-xs font-bold text-white dark:border-rose-700">
             <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>Риск закрытия подъёмников (ветер наверху до {summary.topGustsMax} км/ч)</span>
+            <span>
+              {isPastDate
+                ? `Был риск закрытия подъёмников (ветер наверху до ${summary.topGustsMax} км/ч)`
+                : `Риск закрытия подъёмников (ветер наверху до ${summary.topGustsMax} км/ч)`}
+            </span>
           </div>
         )}
 
@@ -161,16 +167,20 @@ export function ResortCard({
             <Mountain className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
             <div className="min-w-0">
               <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                {isFutureDate
-                  ? 'Прогноз подъёмников'
-                  : resort.skipRoute
-                    ? 'Оценка трасс'
-                    : 'Сейчас (Skilife)'}
+                {isPastDate
+                  ? 'Погода и подъёмники'
+                  : isFutureDate
+                    ? 'Прогноз подъёмников'
+                    : resort.skipRoute
+                      ? 'Оценка трасс'
+                      : 'Сейчас (Skilife)'}
               </div>
               <div className="font-bold text-slate-900 dark:text-white">
-                {isFutureDate || resort.skipRoute ? (
+                {isFutureDate || isPastDate || resort.skipRoute ? (
                   windHoldRisk ? (
-                    <span className="text-rose-700 dark:text-rose-400">Риск закрытия</span>
+                    <span className="text-rose-700 dark:text-rose-400">
+                      {isPastDate ? 'Был риск закрытия' : 'Риск закрытия'}
+                    </span>
                   ) : summary.topGustsMax > 45 ? (
                     <span className="text-amber-700 dark:text-amber-400">Ветрено наверху</span>
                   ) : (

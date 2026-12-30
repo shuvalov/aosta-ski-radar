@@ -7,7 +7,7 @@ import {
   compareSkiPasses,
   getPilaPrice,
 } from '../lib/skipass';
-import { formatShortDateRu } from '../lib/weatherCodes';
+import { formatShortDateRu, getTodayRomeIso } from '../lib/weatherCodes';
 import type {
   ForecastApiResponse,
   StatusApiResponse,
@@ -358,7 +358,11 @@ export function SkiPassPlanner({
                   </div>
                   <div className="text-[10px] text-slate-500 dark:text-slate-400">
                     {Math.round(pilaScore.summary.tempBlueAvg)}° ·{' '}
-                    {pilaDay.confidence === 'trend' ? 'ECMWF' : 'Точный'}
+                    {date < getTodayRomeIso()
+                      ? 'Архив'
+                      : pilaDay.confidence === 'trend'
+                        ? 'ECMWF'
+                        : 'Точный'}
                   </div>
                 </div>
               </div>
