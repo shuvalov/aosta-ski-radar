@@ -23,8 +23,8 @@ interface ResortCardProps {
   resort: ResortConfig;
   scoreResult: ResortScoreResult;
   liveStatus?: ResortLiveStatus;
-  driveMinutes: number;
-  navigationUrl: string;
+  driveMinutes: number | null;
+  navigationUrl: string | null;
   isNowMode: boolean;
   isFutureDate: boolean;
   activeHour?: number;
@@ -161,10 +161,14 @@ export function ResortCard({
             <Mountain className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
             <div className="min-w-0">
               <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                {isFutureDate ? 'Прогноз подъёмников' : 'Сейчас (Skilife)'}
+                {isFutureDate
+                  ? 'Прогноз подъёмников'
+                  : resort.skipRoute
+                    ? 'Оценка трасс'
+                    : 'Сейчас (Skilife)'}
               </div>
               <div className="font-bold text-slate-900 dark:text-white">
-                {isFutureDate ? (
+                {isFutureDate || resort.skipRoute ? (
                   windHoldRisk ? (
                     <span className="text-rose-700 dark:text-rose-400">Риск закрытия</span>
                   ) : summary.topGustsMax > 45 ? (
@@ -187,9 +191,11 @@ export function ResortCard({
           <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-2.5 py-2 dark:bg-slate-800/70">
             <Car className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
             <div className="min-w-0">
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">В пути от базы</div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                {resort.skipRoute || driveMinutes === null ? 'Для сравнения' : 'В пути от базы'}
+              </div>
               <div className="font-bold text-slate-900 dark:text-white">
-                ~{driveMinutes} мин
+                {resort.skipRoute || driveMinutes === null ? 'Без маршрута' : `~${driveMinutes} мин`}
                 {summary.freshSnow72hCm >= 3 ? ` · +${Math.round(summary.freshSnow72hCm)} см` : ''}
               </div>
             </div>
@@ -218,7 +224,11 @@ export function ResortCard({
       </button>
 
       {/* 1-tap glove-friendly action row (>=48px height) */}
-      <div className="grid grid-cols-3 divide-x divide-slate-200 border-t border-slate-200 bg-slate-50/80 dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-950/60">
+      <div
+        className={`grid ${
+          navigationUrl ? 'grid-cols-3' : 'grid-cols-2'
+        } divide-x divide-slate-200 border-t border-slate-200 bg-slate-50/80 dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-950/60`}
+      >
         <a
           href={resort.webcamUrl}
           target="_blank"
@@ -235,17 +245,19 @@ export function ResortCard({
           className="flex min-h-12 items-center justify-center gap-1.5 px-2 text-xs font-bold text-slate-800 hover:bg-slate-100 active:bg-slate-200 dark:text-slate-100 dark:hover:bg-slate-800"
         >
           <ExternalLink className="h-4 w-4 text-sky-700 dark:text-sky-400" />
-          <span>Skilife</span>
+          <span>{resort.statusLabelRu ?? 'Skilife'}</span>
         </a>
-        <a
-          href={navigationUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex min-h-12 items-center justify-center gap-1.5 px-2 text-xs font-bold text-slate-800 hover:bg-slate-100 active:bg-slate-200 dark:text-slate-100 dark:hover:bg-slate-800"
-        >
-          <Navigation className="h-4 w-4 text-sky-700 dark:text-sky-400" />
-          <span>Маршрут</span>
-        </a>
+        {navigationUrl && (
+          <a
+            href={navigationUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-12 items-center justify-center gap-1.5 px-2 text-xs font-bold text-slate-800 hover:bg-slate-100 active:bg-slate-200 dark:text-slate-100 dark:hover:bg-slate-800"
+          >
+            <Navigation className="h-4 w-4 text-sky-700 dark:text-sky-400" />
+            <span>Маршрут</span>
+          </a>
+        )}
       </div>
     </article>
   );

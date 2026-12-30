@@ -8,7 +8,8 @@ export type ResortId =
   | 'monterosa'
   | 'torgnon'
   | 'crevacol'
-  | 'cogne';
+  | 'cogne'
+  | 'livigno';
 
 export interface ResortConfig {
   id: ResortId;
@@ -23,8 +24,12 @@ export interface ResortConfig {
   baseElevation: number;
   blueZoneElevation: number;
   topElevation: number;
-  /** Default drive time in minutes from Aosta / Bagnères */
-  defaultDriveMinutesFromAosta: number;
+  /** Default drive time in minutes from Aosta / Bagnères (null for comparison-only resorts) */
+  defaultDriveMinutesFromAosta: number | null;
+  /** If true, do not calculate driving routes/times and exclude from Aosta Valley skipass & Skilife tables */
+  skipRoute?: boolean;
+  /** Optional custom label for the status link button (defaults to "Skilife") */
+  statusLabelRu?: string;
   /** 1-5 rating for beginner / early-intermediate (blue + easy red slopes) */
   blueRedRating: number;
   windSheltered: boolean;
@@ -153,7 +158,7 @@ export interface BaseLocationPreset {
   subtitleRu: string;
   lat: number;
   lon: number;
-  driveMinutes: Record<ResortId, number>;
+  driveMinutes: Partial<Record<ResortId, number>>;
 }
 
 export interface UserSettings {

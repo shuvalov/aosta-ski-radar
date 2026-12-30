@@ -175,8 +175,10 @@ export const onRequestGet: PagesFunction = async (context) => {
     const resorts = mapStationsToResorts(rows);
     const count = Object.keys(resorts).length;
 
+    const expectedSkilifeCount = RESORTS.filter((r) => r.skilifeStationNames.length > 0).length;
+
     const payload: StatusApiResponse = {
-      status: count === 0 ? 'unavailable' : count < RESORTS.length ? 'partial' : 'ok',
+      status: count === 0 ? 'unavailable' : count < expectedSkilifeCount ? 'partial' : 'ok',
       fetchedAt,
       resorts,
     };

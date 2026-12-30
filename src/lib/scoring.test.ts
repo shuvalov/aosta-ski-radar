@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { buildNavigationUrl, estimateDriveMinutes } from '../data/locations';
 import { RESORT_BY_ID } from '../data/resorts';
 import type { HourlyPoint, ResortDailyForecast } from '../types/ski';
 import { scoreResortDay, scoreResortNow } from './scoring';
+import { loadSettings } from './storage';
 
 function makeHour(hour: number, overrides: Partial<HourlyPoint> = {}): HourlyPoint {
   return {
@@ -213,5 +215,16 @@ describe('scoring engine (Индекс комфорта — синие/лёгк�
     expect(scheduledClosed.breakdown.openness).toBe(0);
     expect(scheduledClosed.insights[0].text).toBe('Закрыто: профилактика подъёмников');
     expect(scheduledClosed.insights[0].tone).toBe('danger');
+  });
+
+  it('scores Livigno cleanly for comparison and skips route/drive-time calculation', () => {
+    const livigno = RESORT_BY_ID.livigno;
+    const sampleSettings = loadSettings();
+    expect(livigno.skipRoute).toBe(true);
+    expect(estimateDriveMinutes(livigno, sampleSettings)).toBeNull();
+    expect(buildNavigationUrl(livigno, sampleSettings)).toBeNull();
+
+    const result = scoreResortDay(livigno, makeDay(), undefined);
+    expect(result.score).toBeGreaterThanOrEqual(90);
   });
 });

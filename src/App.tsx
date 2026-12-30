@@ -195,7 +195,11 @@ export function App() {
 
     items.sort((a, b) => {
       if (sortMode === 'drive') {
-        return a.driveMinutes - b.driveMinutes || b.scoreResult.score - a.scoreResult.score;
+        return (
+          (a.driveMinutes ?? Number.POSITIVE_INFINITY) -
+            (b.driveMinutes ?? Number.POSITIVE_INFINITY) ||
+          b.scoreResult.score - a.scoreResult.score
+        );
       }
       // Score ranking is strictly independent of resort distance (driveMinutes)
       return (

@@ -107,7 +107,7 @@ export function LiveStatusBanner({
       {expanded && (
         <div className="border-t border-slate-100 px-3 pt-2.5 pb-3 dark:border-slate-800">
           <div className="grid grid-cols-2 gap-1.5 text-xs">
-            {RESORTS.map((resort) => {
+            {RESORTS.filter((r) => r.skilifeStationNames.length > 0).map((resort) => {
               const st = status.resorts[resort.id];
               const afterHours = isAfterHoursSkilifeStatus(st, currentRomeHour);
               const timeOnly = st?.lastUpdate?.match(/(\d{2}:\d{2})/)?.[1];

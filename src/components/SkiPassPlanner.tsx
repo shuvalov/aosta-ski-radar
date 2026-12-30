@@ -372,7 +372,7 @@ export function SkiPassPlanner({
             Открытость трасс сейчас (Skilife):
           </div>
           <div className="grid grid-cols-2 gap-1.5 text-xs">
-            {RESORTS.map((r) => {
+            {RESORTS.filter((r) => r.skilifeStationNames.length > 0).map((r) => {
               const st = status?.resorts[r.id];
               const isMagic = r.passGroups.includes('magic_skipass');
               return (

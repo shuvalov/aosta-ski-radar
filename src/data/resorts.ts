@@ -184,6 +184,31 @@ export const RESORTS: ResortConfig[] = [
     skilifeStationNames: ['Cogne'],
     notesRu: 'Компактный и защищённый от ветра курорт; проверяйте открытость трасс перед выездом.',
   },
+  {
+    id: 'livigno',
+    nameRu: 'Ливиньо (Livigno)',
+    shortNameRu: 'Ливиньо',
+    subtitleRu: 'Ломбардия · для сравнения на след. поездку',
+    lat: 46.5386,
+    lon: 10.1357,
+    driveLat: 46.5386,
+    driveLon: 10.1357,
+    baseElevation: 1816,
+    blueZoneElevation: 2250,
+    topElevation: 2798,
+    defaultDriveMinutesFromAosta: null,
+    skipRoute: true,
+    statusLabelRu: 'Трассы Livigno',
+    blueRedRating: 5,
+    windSheltered: false,
+    highWindExposure: false,
+    passGroups: [],
+    skilifeStatusUrl: 'https://www.livigno.eu/en/slopes',
+    webcamUrl: 'https://www.livigno.eu/en/webcam',
+    skilifeStationNames: [],
+    notesRu:
+      'Высокогорная долина (1816–2798 м, 115 км трасс: 29 синих и 37 красных, ski-in/ski-out). Добавлено для сравнения погоды на будущую поездку — маршрут не строится.',
+  },
 ];
 
 export const RESORT_BY_ID: Record<ResortId, ResortConfig> = RESORTS.reduce(

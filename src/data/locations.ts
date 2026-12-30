@@ -146,11 +146,13 @@ export function getActiveBaseCoords(settings: UserSettings): { lat: number; lon:
   return { lat: preset.lat, lon: preset.lon, label: preset.nameRu };
 }
 
-export function estimateDriveMinutes(resort: ResortConfig, settings: UserSettings): number {
+export function estimateDriveMinutes(resort: ResortConfig, settings: UserSettings): number | null {
+  if (resort.skipRoute) return null;
   if (settings.baseLocationId !== 'custom') {
     const preset = BASE_LOCATION_PRESETS.find((p) => p.id === settings.baseLocationId);
-    if (preset) {
-      return preset.driveMinutes[resort.id];
+    const presetMinutes = preset?.driveMinutes[resort.id];
+    if (typeof presetMinutes === 'number') {
+      return presetMinutes;
     }
   }
   // Mountain road factor (~1.55x straight-line distance at ~48 km/h average in Alpine valleys)
@@ -158,7 +160,8 @@ export function estimateDriveMinutes(resort: ResortConfig, settings: UserSetting
   return Math.max(8, Math.round(((km * 1.55) / 48) * 60));
 }
 
-export function buildNavigationUrl(resort: ResortConfig, settings: UserSettings): string {
+export function buildNavigationUrl(resort: ResortConfig, settings: UserSettings): string | null {
+  if (resort.skipRoute) return null;
   const origin = getActiveBaseCoords(settings);
   // Google Maps universal directions link works on iOS, Android, and desktop
   return `https://www.google.com/maps/dir/?api=1&origin=${origin.lat.toFixed(5)},${origin.lon.toFixed(

@@ -308,7 +308,7 @@ export function analyzeTripMacroWeather(
   const otherWinCounts = new Map<ResortId, number>();
 
   const otherBigResorts = RESORTS.filter(
-    (r) => r.id !== 'pila' && !r.passGroups.includes('magic_skipass')
+    (r) => r.id !== 'pila' && !r.skipRoute && !r.passGroups.includes('magic_skipass')
   );
 
   if (forecast) {
