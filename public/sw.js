@@ -1,5 +1,5 @@
-const APP_CACHE = 'aosta-ski-radar-shell-v1';
-const API_CACHE = 'aosta-ski-radar-api-v1';
+const APP_CACHE = 'aosta-ski-radar-shell-v2';
+const API_CACHE = 'aosta-ski-radar-api-v2';
 const SHELL_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -27,14 +27,15 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for API endpoints so skiers get fresh conditions when online and cached data on weak slope signal
-  if (url.pathname.startsWith('/api/')) {
+  // Network-first for API endpoints and HTML navigations so updates & fresh conditions appear immediately
+  if (url.pathname.startsWith('/api/') || request.mode === 'navigate') {
+    const targetCache = url.pathname.startsWith('/api/') ? API_CACHE : APP_CACHE;
     event.respondWith(
       fetch(request)
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();
-            caches.open(API_CACHE).then((cache) => cache.put(request, copy));
+            caches.open(targetCache).then((cache) => cache.put(request, copy));
           }
           return response;
         })
@@ -43,7 +44,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate for static assets and app shell
+  // Stale-while-revalidate for static assets
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)

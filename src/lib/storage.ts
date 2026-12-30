@@ -2,8 +2,8 @@ import { DEFAULT_SETTINGS } from '../data/locations';
 import type { ForecastApiResponse, StatusApiResponse, UserSettings } from '../types/ski';
 
 const SETTINGS_KEY = 'aosta-ski-radar:settings:v1';
-const FORECAST_CACHE_KEY = 'aosta-ski-radar:forecast:v1';
-const STATUS_CACHE_KEY = 'aosta-ski-radar:status:v1';
+const FORECAST_CACHE_KEY = 'aosta-ski-radar:forecast:v2';
+const STATUS_CACHE_KEY = 'aosta-ski-radar:status:v2';
 
 export function loadSettings(): UserSettings {
   try {

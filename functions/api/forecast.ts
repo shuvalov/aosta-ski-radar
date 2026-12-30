@@ -232,12 +232,16 @@ function getTodayRomeDate(): string {
   return formatter.format(new Date());
 }
 
+const FORECAST_CACHE_VERSION = 'v2';
+
 export const onRequestGet: PagesFunction = async (context) => {
   const url = new URL(context.request.url);
   const bypassCache = url.searchParams.get('refresh') === '1';
 
   const cache = caches.default;
-  const cacheKey = new Request(`${url.origin}/api/forecast`, { method: 'GET' });
+  const cacheKey = new Request(`${url.origin}/api/forecast?v=${FORECAST_CACHE_VERSION}`, {
+    method: 'GET',
+  });
 
   if (!bypassCache) {
     const cached = await cache.match(cacheKey);
@@ -247,7 +251,7 @@ export const onRequestGet: PagesFunction = async (context) => {
         status: 200,
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': `public, max-age=${FORECAST_TTL_SECONDS}`,
+          'Cache-Control': `public, max-age=300, s-maxage=${FORECAST_TTL_SECONDS}`,
           'X-Cache': 'HIT',
         },
       });
@@ -263,7 +267,7 @@ export const onRequestGet: PagesFunction = async (context) => {
   const requiredPastDays = Math.min(92, Math.max(3, diffFromTripStart + 3));
 
   const shortUrl = buildOpenMeteoUrl('best_match', 6, requiredPastDays);
-  const extUrl = buildOpenMeteoUrl('ecmwf_ifs025', 16, 0);
+  const extUrl = buildOpenMeteoUrl('ecmwf_ifs025', 16, requiredPastDays);
 
   try {
     const [shortRes, extRes] = await Promise.all([
@@ -336,9 +340,9 @@ export const onRequestGet: PagesFunction = async (context) => {
 
       const mergedDays: Record<string, ResortDailyForecast> = {};
 
-      // Add extended ECMWF days first
+      // Add extended ECMWF days first (including past trip days as fallback)
       for (const [date, dayData] of Object.entries(extDays)) {
-        if (date >= todayRome) {
+        if (date >= tripStart || date >= todayRome) {
           mergedDays[date] = dayData;
           allDates.add(date);
         }
@@ -367,17 +371,29 @@ export const onRequestGet: PagesFunction = async (context) => {
     };
 
     const jsonString = JSON.stringify(payload);
-    const response = new Response(jsonString, {
+    const cacheResponse = new Response(jsonString, {
       status: 200,
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': `public, max-age=${FORECAST_TTL_SECONDS}, s-maxage=${FORECAST_TTL_SECONDS}`,
+        'Cache-Control': `public, max-age=300, s-maxage=${FORECAST_TTL_SECONDS}`,
         'X-Cache': 'MISS',
       },
     });
 
-    context.waitUntil(cache.put(cacheKey, response.clone()));
-    return response;
+    context.waitUntil(cache.put(cacheKey, cacheResponse.clone()));
+
+    if (bypassCache) {
+      return new Response(jsonString, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'X-Cache': 'BYPASS',
+        },
+      });
+    }
+
+    return cacheResponse;
   } catch (err) {
     return new Response(
       JSON.stringify({

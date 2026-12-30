@@ -81,12 +81,13 @@ export function App() {
   }, []);
 
   const fetchData = useCallback(async (forceRefresh = false) => {
-    const qs = forceRefresh ? '?refresh=1' : '';
+    const qs = forceRefresh ? '?v=2&refresh=1' : '?v=2';
+    const fetchInit: RequestInit = forceRefresh ? { cache: 'no-store' } : {};
 
     try {
       const [forecastRes, statusRes] = await Promise.all([
-        fetch(`/api/forecast${qs}`),
-        fetch(`/api/status${qs}`).catch(() => null),
+        fetch(`/api/forecast${qs}`, fetchInit),
+        fetch(`/api/status${qs}`, fetchInit).catch(() => null),
       ]);
 
       if (!forecastRes.ok) {
